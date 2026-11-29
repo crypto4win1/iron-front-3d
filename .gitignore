@@ -1,0 +1,6 @@
+apkmod/build/
+apkmod/*.apk
+apkmod/*.idsig
+apkmod/*.jks
+apkmod/*.keystore
+.DS_Store
