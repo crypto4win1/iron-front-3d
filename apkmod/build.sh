@@ -29,13 +29,14 @@ cp "$PROJ/icons/icon-512.png" "$ROOT/res/mipmap-xxxhdpi/ic_launcher.png"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$AJAR" \
   --manifest "$ROOT/AndroidManifest.xml" -R "$OUT/res.zip" -A "$OUT/assets" \
   --min-sdk-version 23 --target-sdk-version 34 \
-  --version-code "$APP_VERSION_CODE" --version-name "$APP_VERSION_NAME"
+  --version-code "$APP_VERSION_CODE" --version-name "$APP_VERSION_NAME" \
+  --no-compress
 
 javac -source 8 -target 8 -bootclasspath "$AJAR" -d "$OUT/classes" \
   $(find "$ROOT/src" -name '*.java')
 "$BT/d8" --lib "$AJAR" --min-api 23 --output "$OUT/dex" \
   $(find "$OUT/classes" -name '*.class')
-(cd "$OUT/dex" && zip -q "$OUT/base.apk" classes.dex)
+(cd "$OUT/dex" && zip -0 -q "$OUT/base.apk" classes.dex)
 "$BT/zipalign" -f 4 "$OUT/base.apk" "$OUT/aligned.apk"
 
 KS="$ROOT/ironfront.jks"
