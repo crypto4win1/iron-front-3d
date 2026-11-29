@@ -2979,7 +2979,7 @@ function gov(d){gv.a+=d;gv.n++;if(gv.a<1)return;const f=gv.n/gv.a;gv.a=gv.n=0;mu
  /* v31: graphics quality never drops automatically during a match - the player's choice stays */
  if(f<31)gv.lo=(gv.lo||0)+1;else gv.lo=0;if(f>50)gv.hi=(gv.hi||0)+1;else gv.hi=0}
 /* ===== v32 · المرحلة 0: عداد أداء HUD يُحدَّث كل 1000ms (لا يمس الرسم) ===== */
-const BUILD='v43',plog=[],PV2=new THREE.Vector2(),PH={el:null,txt:null,f:0,t:0,dts:[],on:1};
+const BUILD='v44',plog=[],PV2=new THREE.Vector2(),PH={el:null,txt:null,f:0,t:0,dts:[],on:1};
 function perfHud(rdt){
  if(!PH.on)return;
  PH.f++;PH.t+=rdt;PH.dts.push(Math.min(rdt,1));if(PH.dts.length>240)PH.dts.shift();if(PH.t<1)return;
