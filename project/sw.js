@@ -1,5 +1,5 @@
 /* Iron Front — installable app shell (network-first for code, cache fallback offline) */
-const CACHE = 'if-shell-v24';
+const CACHE = 'if-shell-v26';
 const SHELL = ['./', './index.html', './css/style.css', './js/game.js', './js/three.min.js', './js/mp.js', './js/assets2d.js', './sprites.json', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));

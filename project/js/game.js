@@ -561,7 +561,10 @@ function buildWorld(mi_){
      the grey concrete slab / grey railings / grey piers are gone. */
   const BH=4.6,RL=17,RA=Math.atan(BH/RL),SL=Math.hypot(BH,RL),RM=earthMat();
   const dirtBox=(xx,yy,zz,sx,sy,sz)=>{const m=new THREE.Mesh(GB,RM);m.position.set(xx,yy,zz);m.scale.set(sx,sy,sz);m.userData.nochunk=1;m.receiveShadow=true;world.add(m);return m};
-  const rail=(xx,yy,zz,sx,sy,sz)=>bx(xx,yy,zz,sx,sy,sz,0x6b4a28,false);
+  /* v42: the timber rails are real walls at deck level - the old visual-only rails let the player walk
+     through them before the deck-edge guard stopped him.  The collider starts at the deck (b) so it never
+     blocks the road / river passing under the bridge. */
+  const rail=(xx,yy,zz,sx,sy,sz)=>{const m=bx(xx,yy,zz,sx,sy,sz,0x6b4a28,true);const c=CO[CO.length-1];if(c)c.b=yy;return m};
   const ramp=(xx,zz,sg,axis)=>{const m=new THREE.Mesh(GB,RM);m.position.set(xx,BH/2,zz);m.userData.nochunk=1;
    if(axis=='z'){m.scale.set(10.6,.26,SL);m.rotation.x=sg*RA}else{m.scale.set(SL,.26,10.6);m.rotation.z=-sg*RA}
    m.receiveShadow=true;world.add(m)};
@@ -588,7 +591,9 @@ function buildWorld(mi_){
    for(let yy=.45;yy<BH;yy+=.45)bx(lx0,yy,lz0,.1,.07,.92,0xb9c2c8,false)}
   else{bx(lx0-.42,0,lz0,.12,BH+.5,.12,0x9aa3aa,false);bx(lx0+.42,0,lz0,.12,BH+.5,.12,0x9aa3aa,false);
    for(let yy=.45;yy<BH;yy+=.45)bx(lx0,yy,lz0,.92,.07,.1,0xb9c2c8,false)}
-  BLAD.push({x:lx0,z:lz0});
+  /* v42: remember where the top of the ladder actually lands (a point ON the deck) - climbing a bridge
+     ladder used to run the tower-roof code and teleport the player to the nearest pylon. */
+  BLAD.push({x:lx0,z:lz0,dx:ns?x+4.2:x+12,dz:ns?z+6.0:z+4.2});
 };   /* v33: deck was 0x77777d (light grey slab across the road) - now asphalt-dark like the road.
       NOTE: this deck was never cyan; the blue strip is the river water plane (gmat water, 0x9cc4ee). */
  for(const rx of ROADX){bridge(rx,120,1);bridge(rx,-440,1)}
@@ -676,7 +681,10 @@ function bridgeH(x,z){for(let i=0;i<BRDG.length;i++){const b=BRDG[i],hl=b.ns?7.5
 function groundH(x,z,y){const c=cvFloor(x,z);if(c<0)return c;const g=Math.max(c,hillH(x,z)),b=bridgeH(x,z);
  /* v38: when you are clearly BELOW a raised deck (swimming, or walking under the bridge) the deck is not your
     floor - it used to snap you up onto the deck the moment you stepped under it. */
- if(b>0&&y!==undefined&&y<b-1.15)return g;
+ /* v42: the old 1.15 m clearance let the player stand INSIDE the low part of a bridge ramp - the ramp slab
+    reached chest height while groundH still returned the terrain below it.  Only ignore the deck when the
+    whole body (head + margin) clears its underside. */
+ if(b>0&&y!==undefined&&y<b-1.95)return g;
  return Math.max(g,b)}
 /* vehicles use the cave staircase as a smooth ramp instead of a 6 m drop */
 function vehGround(x,z,cy){
@@ -1088,12 +1096,16 @@ function spawnDrop(x,z,y0){const q={x,z},g=new THREE.Group();
 function adUpd(dt){if(state!='play')return;
  dqUpd(dt);
  if(!AD){if(!DQ){ADT-=dt;if(ADT<=0&&!P.para){const q=dropSpot();queueDrop(q.x,q.z,0);ADT=rnd(24,38)}}return}
- if(!AD.land){AD.y-=8*dt;AD.m.position.y=AD.y;AD.m.rotation.z=Math.sin(tm*1.4)*.05;if(AD.y<=0){AD.y=0;AD.land=1;AD.m.position.y=0;AD.m.rotation.z=0;AD.m.remove(AD.cn);AD.m.remove(AD.lm);fx(new V(AD.x,.3,AD.z),12,1,4,.4,1.2,-.3);snd('crash',.5)}}
- AD.sm-=dt;if(AD.sm<=0){AD.sm=.1;fx(new V(AD.x,AD.y+1.8,AD.z),1,2,.6,.55,2.8,-1.3)}
- if(AD.land&&Math.hypot(AD.x-P.x,AD.z-P.z)<2.8&&P.y<2&&!P.veh){
-  P.hp=P.mh;P.ar=100;if(P.vest<3)P.vest++;if(P.helm<3)P.helm++;P.grenades=Math.min(5,P.grenades+4);P.molo=Math.min(5,(P.molo||0)+3);P.smoke=Math.min(5,P.smoke+1);for(const w of P.wl)P.am[w].res+=W[w].m*4;
-  const lock=[3,4,6,8,9].filter(q=>!P.sl.includes(q));if(lock.length){const wi=pick(lock),sl_=P.sl[1]<0?1:(P.wi?0:1);P.sl[sl_]=wi;syncWeapons();P.am[wi]={mag:W[wi].m,res:W[wi].m*4};if(sl_===P.wi)setGun();toast('🔫 '+nm(W[wi]))}
-  S.coins+=120;gainXP(30);toast('📦 +120 🪙');snd('pk');banner(S.lang=='ar'?'إمداد جوي!':'SUPPLY CRATE!');world.remove(AD.m);AD=null;ADT=rnd(24,38);P.bc=Math.min(3,P.bc+1);toast('📻 +1');hud()}}
+ if(!AD.land){AD.y-=8*dt;AD.m.position.y=AD.y;AD.m.rotation.z=Math.sin(tm*1.4)*.05;
+  if(AD.y<=0){AD.y=0;AD.land=1;AD.m.position.y=0;AD.m.rotation.z=0;AD.m.remove(AD.cn);AD.m.remove(AD.lm);fx(new V(AD.x,.3,AD.z),12,1,4,.4,1.2,-.3);snd('crash',.5);
+   /* v42: the supply crate is a LOOT BOX now - it never gives anything by itself; the player has to walk to it
+      and press the hand button (✋) to open the contents panel, exactly like a death box. */
+   const items=[{ty:'h'},{ty:'a'},{ty:'v3'},{ty:'e3'},{ty:'g'},{ty:'f'},{ty:'s'},{ty:'m'},{ty:'w',wi:pick([3,4,6,8,9])},{ty:'bp'},{ty:'c'}];
+   AD.m.add(lootLabel(S.lang=='ar'?'📦 صندوق إمداد':'📦 SUPPLY CRATE','#ffd24a'));
+   DB.push({x:AD.x,z:AD.z,y:0,m:AD.m,items,sup:1});
+   toast(S.lang=='ar'?'📦 صندوق إمداد نزل — افتحه بزر اليد':'📦 Supply crate landed — open it by hand');
+   AD=null;ADT=rnd(24,38);return}}
+ AD.sm-=dt;if(AD.sm<=0){AD.sm=.1;fx(new V(AD.x,AD.y+1.8,AD.z),1,2,.6,.55,2.8,-1.3)}}
 function ksTick(dt){rushTick(dt);P.swT=Math.max(0,P.swT-dt);KS.t-=dt;if(KS.t<=0)KS.n=0;P.inv=Math.max(0,P.inv-dt);P.hbT-=dt;if(P.hp>0&&P.hp<P.mh*.3&&P.hbT<=0&&state=='play'){P.hbT=1;snd('heart',.9);if((P.bhc=(P.bhc||0)+1)%3==0)snd('breath',.55)}}
 const VIC={jeep:'veh_22',sedan:'veh_14',buggy:'veh_13'};
 const VN={jeep:['جيب','Jeep'],sedan:['سيدان','Sedan'],buggy:['باغي','Buggy'],bike:['دراجة','Bike'],boat:['قارب','Boat'],horse:['حصان','Horse']};
@@ -1617,10 +1629,17 @@ function moloUpd(dt){
 }
 
 const cw=()=>P.sl[P.wi]>=0?P.sl[P.wi]:P.sl[0];
-function setGun(){while(gunG.children.length)gunG.remove(gunG.children[0]);const w=cw(),WD=W[w],c=GS[S.gs].c,hq=S.q>0;
+/* v43: each carried weapon gets its own accent colour (band + magazine plate + charm), so the guns read as
+   decorated instead of one grey block.  A bought skin still overrides the main finish. */
+const ACOL=[0xe0523f,0x3fa9e0,0x49c46a,0xe8b93a,0x9a5ce0,0xe07a3a,0x2fc7c7,0xe05a9a,0x7a8cff,0xd8d8d8];
+function setGun(){while(gunG.children.length)gunG.remove(gunG.children[0]);const w=cw(),WD=W[w],c=GS[S.gs].c,hq=S.q>0,ac=ACOL[w%ACOL.length];
  if(AST.ok){const WM=['weapons_realistic_01','weapons_realistic_07','weapons_realistic_09','weapons_realistic_05','weapons_realistic_03'],WL=[.85,.4,.72,.98,.8];
   const wg=AST.weapon(WM[w]||WM[0],WL[w]||.8);
-  if(wg){gunG.add(wg);const fm=new THREE.SpriteMaterial({map:mflash(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});flash=new THREE.Sprite(fm);flash.scale.setScalar(.55);flash.position.set(0,.02,-(wg.userData.mz||WL[w]||.8)-.05);gunG.add(flash);flash.visible=false;return}}
+  if(wg){gunG.add(wg);const wl_=wg.userData.mz||WL[w]||.8;
+   const ring=new THREE.Mesh(CY,MB(ac));ring.scale.set(.055,.028,.055);ring.rotation.x=Math.PI/2;ring.position.set(0,0,-wl_*.55);gunG.add(ring);
+   const mg=new THREE.Mesh(GB,MB(ac));mg.scale.set(.05,.1,.03);mg.position.set(0,-.1,-wl_*.22);gunG.add(mg);
+   const chm=new THREE.Mesh(SPH,MB(ac));chm.scale.set(.028,.028,.028);chm.position.set(.07,-.02,-wl_*.42);gunG.add(chm);
+   const fm=new THREE.SpriteMaterial({map:mflash(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});flash=new THREE.Sprite(fm);flash.scale.setScalar(.55);flash.position.set(0,.02,-(wg.userData.mz||WL[w]||.8)-.05);gunG.add(flash);flash.visible=false;return}}
  const len=(w==3||w==8)?.95:(w==1||w==7)?.34:w==2?.66:w==5?.82:.7,pis=(w==1||w==7);
  const a=(geo,sx,sy,sz,x,y,z,mt,rx)=>{const m=new THREE.Mesh(geo,mt);m.scale.set(sx,sy,sz);m.position.set(x,y,z);if(rx)m.rotation.x=rx;gunG.add(m);return m};
  /* v29: each gun has its own finish (camo / blued steel / tan) unless a bought skin is equipped */
@@ -1638,13 +1657,33 @@ function setGun(){while(gunG.children.length)gunG.remove(gunG.children[0]);const
  else if(w==0||w==5||w==6)a(GB,.05,.05,.12,0,.085,-len*.5,dark);
  if(WD.pl){a(GB,.074,.028,len*.7,0,.04,-len/2,MB(0x00e5ff));a(GB,.088,.03,len*.2,0,.0,-len*.78,MB(0x00e5ff))}
  if(w==2)a(GB,.09,.07,.2,0,-.055,-len*.62,grip);
+ /* v43: coloured accent band on the barrel, magazine base plate and a small charm */
+ a(CY,.045,.026,.045,0,.006,-len*.8,MB(ac),Math.PI/2);
+ a(GB,.062,.03,.095,0,-.188,-len*.5,MB(ac));
+ a(SPH,.034,.034,.034,.075,-.03,-len*.34,MB(ac));
  a(GB,.085,.09,.11,0,-.15,0,glove);
  a(GB,.085,.08,.12,0,-.075,-len*.62,glove);
  const arm1=a(GB,.065,.065,.42,.06,-.2,.24,skin);arm1.rotation.set(.3,-.2,0);
  const arm2=a(GB,.06,.06,.4,-.07,-.17,-len*.62+.24,skin);arm2.rotation.set(.3,.18,0);
  const fm=new THREE.SpriteMaterial({map:mflash(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
  flash=new THREE.Sprite(fm);flash.scale.setScalar(.55);flash.position.set(0,.012,-len-len*.52-.08);gunG.add(flash);flash.visible=false}
-function buildPM(){if(P.mesh)sc.remove(P.mesh);P.mesh=human(SK[S.sk].c,0x222222,GS[S.gs].c,0x4fc3ff,S.gen);P.mesh.userData.onstep=rf=>{if(state!='play'||P.y>.3)return;snd('step',(I.crouch||I.prone?.22:.45)+rf*.22);if(rf>.5)fx(new V(P.x,.12,P.z),1,1,.5,.16,.45,-.3)};P.mesh.visible=false;P.mesh.rotation.order='YXZ';sc.add(P.mesh)}
+/* v43: a small backpack on the player's back, coloured and sized by the backpack tier (1 brown, 2 blue, 3 gold) */
+const BAGCOL=[0x6b4a2a,0x2f6bd6,0xd4af37];
+function updateBagMesh(){
+ if(!P.mesh)return;
+ if(P.bagM&&P.bagM.parent)P.bagM.parent.remove(P.bagM);
+ P.bagM=null;
+ const tier=clamp(P.bag||1,1,3),col=BAGCOL[tier-1],k=[1,1.12,1.26][tier-1];
+ const g=new THREE.Group();
+ const body=new THREE.Mesh(GB,M(col));body.scale.set(.34*k,.4*k,.17*k);body.position.z=-.02;g.add(body);
+ const flap=new THREE.Mesh(GB,MM(col));flap.scale.set(.345*k,.15*k,.185*k);flap.position.set(0,.17*k,-.03);g.add(flap);
+ const buck=new THREE.Mesh(GB,MM(0xc9a227));buck.scale.set(.055,.05,.025);buck.position.set(0,.15*k,-.12*k);g.add(buck);
+ for(const s of[-1,1]){const st=new THREE.Mesh(GB,MM(0x2b2b2b));st.scale.set(.045,.42*k,.03);st.position.set(s*.12*k,0,-.095*k);g.add(st)}
+ const host=(P.mesh.userData&&P.mesh.userData.bd)?P.mesh.userData.bd:P.mesh;
+ g.position.set(0,host===P.mesh?1.12:.3,-.22);
+ host.add(g);P.bagM=g;
+}
+function buildPM(){if(P.mesh)sc.remove(P.mesh);P.mesh=human(SK[S.sk].c,0x222222,GS[S.gs].c,0x4fc3ff,S.gen);P.mesh.userData.onstep=rf=>{if(state!='play'||P.y>.3)return;snd('step',(I.crouch||I.prone?.22:.45)+rf*.22);if(rf>.5)fx(new V(P.x,.12,P.z),1,1,.5,.16,.45,-.3)};P.mesh.visible=false;P.mesh.rotation.order='YXZ';sc.add(P.mesh);updateBagMesh()}
 function swap(n){if(state!='play'||P.veh||P.para)return;if(n===undefined)n=P.wi?0:1;if(n<0||n>1||n===P.wi||!(P.sl[n]>=0))return;P.wi=n;P.rl=0;P.cdn=Math.max(P.cdn,.4);P.swT=.4;I.fire=0;setGun();snd('swap');hud()}
 function reload(){const w=cw(),a=P.am[w];if(P.rl>0||a.mag>=W[w].m||a.res<=0)return;P.rl=(w==3?2:1.4)*(1-.08*S.up.rl);snd('rl');hud()}
 function aimAssist(dir){if(!I.aim||S.ab==0)return dir;
@@ -1697,9 +1736,10 @@ g.add(lootLabel(names[ty][S.lang=='ar'?0:1],hx(colors[ty])));
  g.scale.setScalar(.74);g.position.set(x,(y0||0)+.08,z);world.add(g);PK.push({ty,x,z,m:g,wi:idx,y0:y0||0})}
 
 /* ===== v21: loot is never auto-collected - the hand button takes one item, death boxes open a contents panel ===== */
-const ITN={h:['إسعاف +40','Medkit +40'],m:['ذخيرة','Ammo'],a:['درع +50','Armor +50'],g:['قنابل +2','Grenades +2'],s:['قنبلة دخان','Smoke grenade'],w:['سلاح','Weapon'],f:['🔥 مولوتوف +2','🔥 Molotov +2'],v1:['سدرية ١','Vest Lv1'],v2:['سدرية ٢','Vest Lv2'],v3:['سدرية ٣','Vest Lv3'],e1:['خوذة ١','Helmet Lv1'],e2:['خوذة ٢','Helmet Lv2'],e3:['خوذة ٣','Helmet Lv3'],bp:['🎒 حقيبة أكبر','Bigger backpack']};
+const ITN={h:['إسعاف +40','Medkit +40'],m:['ذخيرة','Ammo'],a:['درع +50','Armor +50'],g:['قنابل +2','Grenades +2'],s:['قنبلة دخان','Smoke grenade'],w:['سلاح','Weapon'],f:['🔥 مولوتوف +2','🔥 Molotov +2'],v1:['سدرية ١','Vest Lv1'],v2:['سدرية ٢','Vest Lv2'],v3:['سدرية ٣','Vest Lv3'],e1:['خوذة ١','Helmet Lv1'],e2:['خوذة ٢','Helmet Lv2'],e3:['خوذة ٣','Helmet Lv3'],bp:['🎒 حقيبة أكبر','Bigger backpack'],c:['عملات +120','Coins +120']};
 function useItem(ty,wi,pos){const ar=S.lang=='ar';
- if(ty=='bp'){if((P.bag||1)>=3){toast(ar?'أقصى حجم للحقيبة':'Backpack is already maxed');return false}P.bag=Math.min(3,(P.bag||1)+1);S.bag=P.bag;save();toast('🎒 '+(ar?'صنف الحقيبة ':'Backpack tier ')+P.bag+' · '+BAGCAP[P.bag-1]+(ar?' خانة':' slots'));hud();return true}
+ if(ty=='c'){S.coins+=120;gainXP(30);toast('📦 +120 🪙');hud();return true}
+ if(ty=='bp'){if((P.bag||1)>=3){toast(ar?'أقصى حجم للحقيبة':'Backpack is already maxed');return false}P.bag=Math.min(3,(P.bag||1)+1);S.bag=P.bag;save();updateBagMesh();toast('🎒 '+(ar?'صنف الحقيبة ':'Backpack tier ')+P.bag+' · '+BAGCAP[P.bag-1]+(ar?' خانة':' slots'));hud();return true}
  if(ty=='g'){if(P.grenades>=5){toast(ar?'لا يمكن حمل أكثر من 5 قنابل':'Max 5 grenades');return false}P.grenades=Math.min(5,P.grenades+2);toast('💣 '+P.grenades+'/5');return true}
  if(ty=='s'){if(P.smoke>=5){toast(ar?'لا يمكن حمل أكثر من 5 قنابل دخان':'Max 5 smoke grenades');return false}P.smoke=Math.min(5,P.smoke+1);toast('💨 '+P.smoke+'/5');return true}
  if(ty=='f'){if(P.molo>=5){toast(ar?'لا يمكن حمل أكثر من 5 مولوتوف':'Max 5 molotovs');return false}P.molo=Math.min(5,P.molo+2);toast('🔥 '+P.molo+'/5');return true}
@@ -1725,7 +1765,7 @@ function syncWeapons(){const out=[];for(const s of P.sl)if(s>=0&&!out.includes(s
 function bagUsed(){let q=0;for(const s of P.sl)if(s>=0)q++;if(P.vest)q++;if(P.helm)q++;q+=Math.ceil((P.grenades||0)/3)+Math.ceil((P.molo||0)/3)+Math.ceil((P.smoke||0)/3);return q}
 function bagFull(){return bagUsed()>=bagCap()}
 let BAGOPEN=0,BAGNEAR=[],BAGT=0;
-function pkIcon(ty){return ty=='w'?'🔫':ty=='h'?'💚':ty=='m'?'🧲':ty=='a'?'🛡':ty=='g'?'💣':ty=='f'?'🔥':ty=='s'?'💨':ty[0]=='v'?'🦺':ty[0]=='e'?'⛑':ty=='bp'?'🎒':'📦'}
+function pkIcon(ty){return ty=='w'?'🔫':ty=='h'?'💚':ty=='m'?'🧲':ty=='a'?'🛡':ty=='g'?'💣':ty=='f'?'🔥':ty=='s'?'💨':ty[0]=='v'?'🦺':ty[0]=='e'?'⛑':ty=='bp'?'🎒':ty=='c'?'🪙':'📦'}
 function pkName(ty,wi){return ty=='w'?nm(W[wi]):(ITN[ty]?ITN[ty][S.lang=='ar'?0:1]:ty)}
 function bagNear(){const out=[];for(const p of PK){if(p.ty=='i'||(p.vl&&!p.vl.in))continue;const d=Math.hypot(p.x-P.x,p.z-P.z);if(d<9&&Math.abs(P.y-(p.y0||0))<3)out.push({p,d})}out.sort((a,b)=>a.d-b.d);return out.slice(0,8).map(o=>o.p)}
 /* v36: every carried line has a 🗑 button - the player can throw away anything unwanted */
@@ -1783,7 +1823,7 @@ function dropBox(e){if(e.t!='e')return;
  DB.push({x:e.x,z:e.z,y:e.y||0,m:g,items})}
 let LBX=null;
 function renderBox(){const b=LBX;if(!b)return;const ar=S.lang=='ar';let h='';
- for(let i=0;i<b.items.length;i++){const it=b.items[i],ic=it.ty=='w'?'🔫':it.ty=='h'?'💚':it.ty=='m'?'🧲':it.ty=='a'?'🛡':it.ty=='s'?'💨':it.ty[0]=='v'?'🦺':it.ty[0]=='e'?'⛑':'💣',nm_=it.ty=='w'?nm(W[it.wi]):ITN[it.ty][ar?0:1];
+ for(let i=0;i<b.items.length;i++){const it=b.items[i],ic=it.ty=='w'?'🔫':it.ty=='h'?'💚':it.ty=='m'?'🧲':it.ty=='a'?'🛡':it.ty=='s'?'💨':it.ty=='f'?'🔥':it.ty[0]=='v'?'🦺':it.ty[0]=='e'?'⛑':it.ty=='bp'?'🎒':it.ty=='c'?'🪙':'💣',nm_=it.ty=='w'?nm(W[it.wi]):ITN[it.ty][ar?0:1];
   h+='<div class="lbox-row"><span>'+ic+' '+nm_+'</span><button onclick="G.takeBox('+i+')">'+(ar?'أخذ':'Take')+'</button></div>'}
  if(!b.items.length)h='<div class="lbox-f">'+(ar?'الصندوق فارغ':'Box is empty')+'</div>';
  $('lbox-list').innerHTML=h;$('lbox').classList.add('on')}
@@ -1809,7 +1849,7 @@ function interact(){if(state!='play')return;
  /* v38: bridge ladders - press the hand button to climb down (or up) safely */
  const lad=BLAD.find(q=>Math.hypot(q.x-P.x,q.z-P.z)<2.8);
  if(lad){I.mx=I.mz=0;P.x=lad.x;P.z=lad.z;P.vy=0;
-   if(P.y>3.2){P.climbTo=0;toast(S.lang=='ar'?'⬇ نزول السلّم':'⬇ Ladder down')}else{P.climbTo=4.72;toast(S.lang=='ar'?'⬆ صعود السلّم':'⬆ Ladder up')}return}
+   if(P.y>3.2){P.climbTo=0;P.climbLad=null;toast(S.lang=='ar'?'⬇ نزول السلّم':'⬇ Ladder down')}else{P.climbTo=4.72;P.climbLad=lad;toast(S.lang=='ar'?'⬆ صعود السلّم':'⬆ Ladder up')}return}
  const door=P.y<2.5&&HOUSES.find(q=>Math.abs(P.z-(q.front-.17))<1.7&&Math.abs(P.x-q.x)<1.15);
  if(door){door.open=!door.open;door.dir=P.z>=door.front-.17?1:-1;door.lock=tm+3;door.doorCol.off=door.open?1:0;toast(door.open?'🚪 مفتوح':'🚪 مغلق');snd('door',.7,undefined,{x:door.x,z:door.front});return}
  /* hand button: open a loot box, or pick up exactly one nearby item */
@@ -1846,11 +1886,11 @@ function achk(){for(const a of ACH)if(!S.ach[a[0]]&&a[3]()){S.ach[a[0]]=1;S.coin
 function toast(s){const d=document.createElement('div');d.textContent=s;$('tl').appendChild(d);setTimeout(()=>d.remove(),2400);if($('tl').children.length>4)$('tl').children[0].remove()}
 
 function startGame(){closeBag();S.sel=1;S.map=0;WARE=0;buildWorld(0);MI={s:1,ty:'br',k:0,n:70,sp:0,t:0,done:0,wv:6};RSX_reset();
- Object.assign(P,{x:0,y:0,z:30,vy:0,yaw:0,pitch:0,hp:100+10*S.up.hp,mh:100+10*S.up.hp,ar:0,vest:0,helm:0,lives:3,inv:3,veh:null,para:0,open:0,sw:0,hbT:0,st:100,rl:0,cdn:0,rec:0,wi:0,am:{},climbTo:null,grenades:3,molo:3,grenadeCD:0,smoke:3,smokeCD:0,bc:1+(S.lvl>5?1:0),swT:0,asn:0,fly:0,spdS:0,bag:clamp(S.bag||1,1,3),nHold:0,winDuck:0,wj:0});   /* v40: you drop with no vest, helmet or armor - loot first, then fight */
+ Object.assign(P,{x:0,y:0,z:30,vy:0,yaw:0,pitch:0,hp:100+10*S.up.hp,mh:100+10*S.up.hp,ar:0,vest:0,helm:0,lives:3,inv:3,veh:null,para:0,open:0,sw:0,hbT:0,st:100,rl:0,cdn:0,rec:0,wi:0,am:{},climbTo:null,grenades:3,molo:3,grenadeCD:0,smoke:3,smokeCD:0,bc:1+(S.lvl>5?1:0),swT:0,asn:0,fly:0,spdS:0,bag:clamp(S.bag||1,1,3),nHold:0,winDuck:0,wj:0,climbLad:null});   /* v40: you drop with no vest, helmet or armor - loot first, then fight */
  I.aim=I.crouch=I.prone=I.run=0;syncStance();
  P.wl=S.ow.slice().sort((a,b)=>a-b);P.wl.forEach(w=>P.am[w]={mag:W[w].m,res:W[w].m*4});
  {const ok=i=>S.ow.includes(i);const a=ok(S.ld[0])?S.ld[0]:0;let b=ok(S.ld[1])&&S.ld[1]!==a?S.ld[1]:-1;if(b<0){const c=S.ow.find(i=>i!==a);b=c===undefined?-1:c}P.sl=[a,b];P.wi=0;syncWeapons()}
- buildPM();setGun();T.wx=S.wm?S.wm-1:0;T.wt=rnd(50,90);
+ buildPM();setGun();T.wx=0;T.wt=1e9;
  squadInit();
  brSpawn(70);driveTraffic();
  MAPMK.x=rnd(-260,260);MAPMK.z=rnd(-300,140);if(MKWM)MKWM.visible=false;
@@ -1885,7 +1925,8 @@ function updEnv(){try{if(!envRT){envRT=new THREE.WebGLCubeRenderTarget(isT?64:12
  if(envF>5){envF=0;sc.environment=envRT.texture;envT=14}else envT=0}catch(e){sc.environment=null;envT=1e9}}
 function makeEnv(){sc.environment=null;envT=(S.q==2&&SAFE<1)?0:1e9}
 function env(dt,fx_,fz_){
- T.wt-=dt;if(T.wt<=0){T.wt=rnd(50,100);T.wx=S.wm?S.wm-1:pick([0,0,1])}
+ /* v43: the weather is always clear - no random rain / fog, no weather tint */
+ T.wt=1e9;T.wx=0;
  if(S.tm==0){T.tp=(T.tp||0)+dt/60;T.tod=.52+.19*Math.sin(T.tp)}else T.tod=[0,.42,.715][Math.min(2,S.tm)];
  const ang=(T.tod-.25)*Math.PI*2,el=Math.sin(ang),kd=ss(-.18,.28,el),tw=Math.max(0,1-Math.abs(el)/.32),wx=T.wx;
  NIGHT=ss(.04,-.22,el);
@@ -1918,7 +1959,7 @@ function env(dt,fx_,fz_){
  if(HALO)HALO.opacity=NIGHT*.95;
  if(stars){stars.material.opacity=NIGHT*(wx==0?1:.3);stars.position.copy(cam.position)}
  if(FL)FL.intensity=(S.q>0&&state=='play')?NIGHT*2.2:0;
- if(rain){rain.visible=wx==1;
+   if(rain){rain.visible=false;
    if(rain.visible){rain.position.set(fx_,0,fz_);const p=rain.geometry.attributes.position.array;for(let i=0;i<1000;i+=2){const k=i*3;p[k+1]-=38*dt;p[k+4]=p[k+1]-.9;if(p[k+1]<0){p[k+1]+=25;p[k+4]=p[k+1]-.9}}rain.geometry.attributes.position.needsUpdate=true}}
  if(ag)ag.gain.value=BUF.rain?0:(wx==1?.22:0);
 }
@@ -1944,7 +1985,8 @@ function update(dt){
  if(P.climbTo!==null){
    P.y+=(P.climbTo-P.y)*Math.min(1,dt*2.8);P.fy0=P.y;   /* v38: climbing a ladder is never counted as a fall */
    if(Math.abs(P.climbTo-P.y)<.12){P.y=P.climbTo;P.climbTo=null;
-     if(P.y>3){const tw=TOWERS.reduce((a,b)=>Math.hypot(b.lx-P.x,b.z-P.z)<Math.hypot(a.lx-P.x,a.z-P.z)?b:a);P.x=tw.x;P.z=tw.z;toast('🎯 سطح البرج')}
+     if(P.y>3){if(P.climbLad){P.x=P.climbLad.dx;P.z=P.climbLad.dz;P.climbLad=null;toast(S.lang=='ar'?'🎯 سطح الجسر':'🎯 Bridge deck')}
+      else{const tw=TOWERS.reduce((a,b)=>Math.hypot(b.lx-P.x,b.z-P.z)<Math.hypot(a.lx-P.x,a.z-P.z)?b:a);P.x=tw.x;P.z=tw.z;toast('🎯 سطح البرج')}}
      else toast('✔ الأرض')}
  }
  let ix=I.mx+((K.KeyD||K.ArrowRight)?1:0)-((K.KeyA||K.ArrowLeft)?1:0);
@@ -1964,7 +2006,7 @@ function update(dt){
   if(I.jump&&P.g&&P.climbTo===null&&!P.sw){
    P.wj=.7;   /* v40: this jump also unlocks the window/sill pass and the roof-edge guard */
    const lad=P.y>3.2?BLAD.find(q=>Math.hypot(q.x-P.x,q.z-P.z)<2.4):null;
-   if(lad){P.x=lad.x;P.z=lad.z;P.vy=0;P.climbTo=0;toast(S.lang=='ar'?'⬇ نزول السلّم':'⬇ Ladder down')}
+   if(lad){P.x=lad.x;P.z=lad.z;P.vy=0;P.climbTo=0;P.climbLad=null;toast(S.lang=='ar'?'⬇ نزول السلّم':'⬇ Ladder down')}
    else{P.vy=8;P.g=false}}
   I.jump=0;P.y+=P.vy*dt;
   /* v38: a long drop (jump off a roof / cliff / bridge) deploys the parachute automatically and glides you down */
@@ -1976,7 +2018,9 @@ function update(dt){
       The 3.2 m blanket rule killed players on ordinary terrain/hills. */
    if(drop>=4.6){toast(S.lang=='ar'?'💥 سقطت من ارتفاع مميت':'💥 Fatal fall');hurt(9999,{x:P.x,z:P.z})}
    else if(drop>2.1){hurt((drop-2.1)*40,{x:P.x,z:P.z})}  /* v37: 40/hp per m above 2.1 m - a 4.5 m fall hurts badly but survives; 4.6 m (bridge deck) is the lethal line */if(P.y<fl-.06)P.y+=(fl-P.y)*Math.min(1,dt*22);else P.y=fl;P.vy=0;P.g=true;P.fy0=P.y}
-  else if(P.g&&P.y-fl<.95){P.y=fl;P.vy=0;P.fy0=P.y}
+  /* v42: while a ladder climb is active the climb itself owns P.y - the ground snap used to drag the player
+     straight back to the floor on the first frame, so the ladder never lifted anyone. */
+  else if(P.climbTo===null&&P.g&&P.y-fl<.95){P.y=fl;P.vy=0;P.fy0=P.y}
   else P.g=false}
  {const _vc=PERFINFO.dg?performance.now():0;for(const v of VEH.slice())if(v!==P.veh&&!v.traf)vehStep(v,0,0,dt,false);vehCollideAll();if(_vc)PERFINFO.veh+=performance.now()-_vc}
  bob+=P.spd*dt*1.8;P.cdn-=dt;if(P.winDuck>0)P.winDuck-=dt;if(P.wj>0)P.wj-=dt;P.rec=Math.max(0,P.rec-dt*.25);
@@ -2002,11 +2046,8 @@ function update(dt){
   if(p.ty=='h'&&pd<5.0&&P.hp<P.mh&&Math.abs(P.y-(p.y0||0))<2)nearHealth=true;
   if(pd<lbD&&Math.abs(P.y-(p.y0||0))<2){lbD=pd;lootNear=p}}
  P.lootHint=lootNear?('✋ '+(S.lang=='ar'?'التقط: ':'Pick up: ')+ITN[lootNear.ty][S.lang=='ar'?0:1]):'';
- /* v34: the player checks the ground loot and pockets it automatically while walking over it */
- P.autoT=(P.autoT||0)-dt;
- if(P.autoT<=0&&!P.veh&&!P.para&&!P.sw&&P.hp>0){P.autoT=.35;let ap=null,ad=1.75;
-  for(const p of PK){if(p.ty=='i'||(p.vl&&!p.vl.in))continue;if(p.ty=='w'&&P.sl[0]>=0&&P.sl[1]>=0)continue;const d=Math.hypot(p.x-P.x,p.z-P.z);if(d<ad&&Math.abs(P.y-(p.y0||0))<1.6){ad=d;ap=p}}
-  if(ap&&(!bagFull()||ap.ty=='h'||ap.ty=='a'||ap.ty=='bp')&&usePK(ap)){world.remove(ap.m);const k=PK.indexOf(ap);if(k>=0)PK.splice(k,1);snd('pk');hud()}}
+ /* v42: no auto-pickup - every ground drop, death box and supply crate has to be checked by the hand button
+    (or the backpack panel) before it goes into the inventory. */
  if(BAGOPEN){BAGT-=dt;if(BAGT<=0){BAGT=.7;renderBag()}}
  if(!P.veh&&!P.para){const nb_=nearBox();if(nb_)P.lootHint='✋ '+(S.lang=='ar'?'افتح صندوق الغنائم':'Open loot box')}
  if(LBX&&Math.hypot(LBX.x-P.x,LBX.z-P.z)>4.5)closeBox();
@@ -2694,14 +2735,36 @@ function apt(x,z,w,d,floors){
  BAT=new Map();BATx=x;BATz=z;
  const B=(mat,cx,cy,cz,sx,sy,sz)=>bBox(mat,cx,cy,cz,sx,sy,sz);
  const C=(cx,cz,sx,sz,h,b)=>CO.push({x:cx,z:cz,w:sx,d:sz,h,b});
- B(wallM,x,H/2,z-d/2+th/2,w,H,th);C(x,z-d/2+th/2,w,th,H);
- B(wallM,x-w/2+th/2,H/2,z,th,H,d-2*th);C(x-w/2+th/2,z,th,d-2*th,H);
- B(wallM,x+w/2-th/2,H/2,z,th,H,d-2*th);C(x+w/2-th/2,z,th,d-2*th,H);
+ /* v43: real openings on every floor - each exterior wall is built in bands around the windows, so the
+    hole is a true hole (bullets and the view pass through) with a frame, glass and a sill ledge. */
+ const winW=Math.min(1.3,w*.15),winH=1.35,sill=.95,wf=M(0xece7dc),wg=HGL();   /* v43: see-through pane, so the opening reads as a real window */
+ const segW=(axis,fix,a,b,ya,yb)=>{if(b-a<.02||yb-ya<.02)return;
+  if(axis=='z'){B(wallM,(a+b)/2,(ya+yb)/2,fix,b-a,yb-ya,th);CO.push({x:(a+b)/2,z:fix,w:b-a,d:th,h:yb,b:ya>.05?ya:undefined})}
+  else{B(wallM,fix,(ya+yb)/2,(a+b)/2,th,yb-ya,b-a);CO.push({x:fix,z:(a+b)/2,w:th,d:b-a,h:yb,b:ya>.05?ya:undefined})}};
+ /* thin frame bars around a genuinely empty opening + a transparent pane and a sill ledge */
+ const openW=(axis,fix,c,y0)=>{const cy=y0+sill+winH/2;
+  if(axis=='z'){
+   B(wf,c-winW/2-.06,cy,fix,.12,winH+.22,.13);B(wf,c+winW/2+.06,cy,fix,.12,winH+.22,.13);
+   B(wf,c,y0+sill-.04,fix,winW+.24,.12,.13);B(wf,c,y0+sill+winH+.06,fix,winW+.24,.12,.13);
+   B(wg,c,cy,fix+.02,winW-.06,winH-.06,.04);B(wf,c,y0+sill-.07,fix,winW+.3,.1,th+.18)}
+  else{
+   B(wf,fix,cy,c-winW/2-.06,.13,winH+.22,.12);B(wf,fix,cy,c+winW/2+.06,.13,winH+.22,.12);
+   B(wf,fix,y0+sill-.04,c,.13,.12,winW+.24);B(wf,fix,y0+sill+winH+.06,c,.13,.12,winW+.24);
+   B(wg,fix+.02,cy,c,.04,winH-.06,winW-.06);B(wf,fix,y0+sill-.07,c,th+.18,.1,winW+.3)}};
+ const wallWin=(axis,fix,a0,a1,y0,y1,wins)=>{const m0=y0+sill,m1=y0+sill+winH;
+  segW(axis,fix,a0,a1,y0,m0);segW(axis,fix,a0,a1,m1,y1);let cur=a0;
+  for(const c of wins.slice().sort((p,q)=>p-q)){segW(axis,fix,cur,c-winW/2,m0,m1);openW(axis,fix,c,y0);cur=c+winW/2}
+  segW(axis,fix,cur,a1,m0,m1)};
+ const wxs=[x-w*.27,x,x+w*.27],wzs=[z-d*.27,z,z+d*.27];
+ for(let f=0;f<floors;f++){const y0=f*fh,y1=y0+fh;
+  wallWin('z',z-d/2+th/2,x-w/2+th,x+w/2-th,y0,y1,wxs);
+  wallWin('x',x-w/2+th/2,z-d/2+th,z+d/2-th,y0,y1,wzs);
+  wallWin('x',x+w/2-th/2,z-d/2+th,z+d/2-th,y0,y1,wzs);
+  if(f>0)wallWin('z',z+d/2-th/2,x-w/2+th,x+w/2-th,y0,y1,wxs)}
  /* ground-floor lobby (real doorway, no invisible barrier) */
  B(wallM,x-w*.28,1.4,z+d/2-th/2,w*.44,2.8,th);C(x-w*.28,z+d/2-th/2,w*.44,th,2.8);
  B(wallM,x+w*.28,1.4,z+d/2-th/2,w*.44,2.8,th);C(x+w*.28,z+d/2-th/2,w*.44,th,2.8);
- B(wallM,x-w*.28,H/2,z+d/2-th/2,w*.44,H-2.8,th);C(x-w*.28,z+d/2-th/2,w*.44,th,H,2.8);
- B(wallM,x+w*.28,H/2,z+d/2-th/2,w*.44,H-2.8,th);C(x+w*.28,z+d/2-th/2,w*.44,th,H,2.8);
+ B(wallM,x,(2.8+fh)/2,z+d/2-th/2,w,fh-2.8,th);C(x,z+d/2-th/2,w,th,fh,2.8);
  B(dark,x,2.85,z+d/2-1.6,1.7,.12,3.0);B(doorM,x-.75,1.1,z+d/2-.3,.1,2.2,.1);
  /* real double entrance door that opens for the player */
  {const ddw=1.7,dpx=x,dpz=z+d/2-.18,dpl=new THREE.Group(),dpr=new THREE.Group();dpl.position.set(dpx-ddw/2,0,dpz);dpr.position.set(dpx+ddw/2,0,dpz);world.add(dpl,dpr);
@@ -2712,10 +2775,8 @@ function apt(x,z,w,d,floors){
   B(frm,ex-1.08,1.5,ez,.26,3.0,.36);B(frm,ex+1.08,1.5,ez,.26,3.0,.36);B(frm,ex,3.02,ez,2.42,.26,.36);
   B(canM,ex,3.3,ez+.58,2.6,.16,1.25);B(sigM,ex,3.66,ez+.55,.95,.36,.12);B(frm,ex,.06,ez+.6,2.0,.12,1.0);
   B(MB(0xfff0c0),ex,2.5,ez+.22,.3,.16,.06)}
- /* window bands */
- for(let f=0;f<floors;f++){const wy=f*fh+1.55;for(let k=0;k<3;k++){const off=(k-1)*(w*.27);
-  B(dark,x+off,wy,z-d/2+.02,w*.16,1.1,.1);if(f>0||k!=1)B(dark,x+off,wy,z+d/2-.02,w*.16,1.1,.1);
-  B(dark,x-w/2+.02,wy,z+off,.1,1.1,w*.16);B(dark,x+w/2-.02,wy,z+off,.1,1.1,w*.16)}B(railM,x,fh*f+.45,z+d/2+.09,w,.09,.18)}
+ /* facade band on each storey line */
+ for(let f=0;f<floors;f++)B(railM,x,f*fh+.45,z+d/2+.09,w,.09,.18);
  /* interior stairwell: a straight, walkable flight from the lobby up to the roof */
  const shW=1.8,shX=x+w/2-th-shW/2-.25,zStart=z+d/2-th-1.05,zEnd=z-d/2+th+.7,NS2=Math.max(26,Math.ceil(H/.29)),rise2=H/NS2,run2=(zStart-zEnd)/NS2;APT.push({x,z,w,d,floors,H,shX,shW,zStart,zEnd});
  /* real storeys: a walkable slab on every floor, open only above the stair shaft, plus a partition wall with a doorway and ceiling lamps */
@@ -2752,7 +2813,7 @@ function apartments(){
  const AP=[[-238,42,14,12,4],[-386,-96,15,13,5],[246,182,14,12,4],[392,-128,15,14,5],[-60,-262,13,12,3],[118,54,14,13,5],[-150,318,14,12,4],[300,318,15,13,4],[-512,120,13,12,3],[528,96,15,13,5],[-780,300,14,12,4],[760,-260,15,13,5],[-420,-720,14,12,3],[480,-740,15,14,4],[860,520,14,12,5],[-880,-140,13,12,4],[112,700,14,12,3],[-140,660,15,13,4],[-720,-440,14,12,5],[700,400,13,12,3]];
  for(const q of AP){const x=q[0],z=q[1],w=q[2],d=q[3];let ok=Math.abs(x)+w/2<MAX_COORD-30&&z+d/2<CZ-40;
   if(ok)ok=!inWater(x,z,Math.min(w,d)/2)&&!onRoad(x,z,Math.min(w,d)/2+2);
-  if(ok)apt(x,z,w,d,q[4])}
+  if(ok)apt(x,z,w,d,Math.min(7,q[4]+2))}   /* v43: two extra real storeys per apartment block */
 }
 /* ---- concrete walls in hand-picked places ---- */
 function walls(){
@@ -2918,7 +2979,7 @@ function gov(d){gv.a+=d;gv.n++;if(gv.a<1)return;const f=gv.n/gv.a;gv.a=gv.n=0;mu
  /* v31: graphics quality never drops automatically during a match - the player's choice stays */
  if(f<31)gv.lo=(gv.lo||0)+1;else gv.lo=0;if(f>50)gv.hi=(gv.hi||0)+1;else gv.hi=0}
 /* ===== v32 · المرحلة 0: عداد أداء HUD يُحدَّث كل 1000ms (لا يمس الرسم) ===== */
-const BUILD='v41',plog=[],PV2=new THREE.Vector2(),PH={el:null,txt:null,f:0,t:0,dts:[],on:1};
+const BUILD='v43',plog=[],PV2=new THREE.Vector2(),PH={el:null,txt:null,f:0,t:0,dts:[],on:1};
 function perfHud(rdt){
  if(!PH.on)return;
  PH.f++;PH.t+=rdt;PH.dts.push(Math.min(rdt,1));if(PH.dts.length>240)PH.dts.shift();if(PH.t<1)return;
