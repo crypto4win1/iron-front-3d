@@ -15,7 +15,7 @@ if(S.v12!==1){S.v12=1;S.zm=1}
 S.stars=S.stars||{};if(S.cp===undefined)S.cp=0;
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
 try{if(!S.perfSet){S.perfSet=1;const _dm=navigator.deviceMemory||8,_cc=navigator.hardwareConcurrency||4;if(_dm<=4&&_cc<=6&&S.q>1){S.q=1;localStorage.setItem(LS,JSON.stringify(S))}}}catch(e){}
-const TX=[['start','ابدأ باتل رويال','START BATTLE ROYALE'],['cont','متابعة','Continue'],['chars','الشخصيات','Characters'],['arsenal','الأسلحة','Arsenal'],['shop','المتجر','Shop'],['set','الإعدادات','Settings'],['daily','مكافأة يومية','Daily reward'],['back','رجوع','Back'],['play','العب','Play'],['stage','المرحلة','Stage'],['maps','اختر الخريطة','Choose map'],['quality','الجودة','Quality'],['low','منخفضة','Low'],['med','متوسطة','Medium'],['high','عالية','High'],['mus','الموسيقى','Music'],['sfx','المؤثرات','Effects'],['diff','الصعوبة','Difficulty'],['easy','سهل','Easy'],['normal','عادي','Normal'],['hard','صعب','Hard'],['wx','الطقس','Weather'],['auto','تلقائي','Auto'],['clear','صافٍ','Clear'],['rain','مطر','Rain'],['fog','ضباب','Fog'],['ui','حجم الأزرار','Button size'],['edit','تعديل الأزرار','Edit buttons'],['resume','استئناف','Resume'],['quit','خروج','Quit'],['travel','الانتقال السريع','Fast travel'],['win','انتصار!','Victory!'],['lose','هزيمة','Defeated'],['replay','إعادة','Replay'],['next','التالي','Next'],['menu','القائمة','Menu'],['lvl','مستوى','Level'],['owned','مملوك','Owned'],['equip','تجهيز','Equip'],['equipped','مُجهّز','Equipped'],['tw','الأسلحة','Weapons'],['to','الأزياء','Outfits'],['tg','مظاهر الأسلحة','Gun skins'],['noc','عملات غير كافية','Not enough coins'],['noammo','لا ذخيرة','No ammo'],['nothing','لا شيء','Nothing'],['allydown','سقط حليف!','Ally down!'],['o_kill','اقضِ على الأعداء','Eliminate enemies'],['o_int','اجمع الوثائق (✋)','Collect intel (✋)'],['o_surv','اصمد','Survive'],['o_boss','اقضِ على القائد','Kill the commander'],['reset','مسح التقدم','Reset progress'],['zc','المدينة','City'],['zb','القاعدة العسكرية','Military base'],['zf','الغابة','Forest'],['zd','الصحراء','Desert'],['zr','الجسر','Bridge'],['dcl','تمت المطالبة','Already claimed'],['rw','المكافأة','Reward'],['unl','فتح جديد!','Unlocked!'],['wheel','عجلة الحظ','Lucky Wheel'],['spin','أدر العجلة','Spin'],['wnext','المحاولة القادمة','Next spin in'],['won','ربحت','You won'],['dup','مكرر','Duplicate'],['fpsl','FPS','FPS'],['apk','📲 تثبيت اللعبة على الهاتف','📲 Install the game'],['tod','وقت اليوم','Time of day'],['dayt','نهار','Day'],['sunset','غروب','Sunset'],['night','ليل','Night'],['rconf','اضغط مرة أخرى للتأكيد','Tap again to confirm'],['pname','اسم اللاعب','Player name']];
+const TX=[['start','ابدأ باتل رويال','START BATTLE ROYALE'],['cont','متابعة','Continue'],['chars','الشخصيات','Characters'],['arsenal','الأسلحة','Arsenal'],['shop','المتجر','Shop'],['set','الإعدادات','Settings'],['daily','مكافأة يومية','Daily reward'],['back','رجوع','Back'],['play','العب','Play'],['stage','المرحلة','Stage'],['maps','اختر الخريطة','Choose map'],['quality','الجودة','Quality'],['low','منخفضة','Low'],['med','متوسطة','Medium'],['high','عالية','High'],['mus','الموسيقى','Music'],['sfx','المؤثرات','Effects'],['diff','الصعوبة','Difficulty'],['easy','سهل','Easy'],['normal','عادي','Normal'],['hard','صعب','Hard'],['wx','الطقس','Weather'],['auto','تلقائي','Auto'],['clear','صافٍ','Clear'],['rain','مطر','Rain'],['fog','ضباب','Fog'],['ui','حجم الأزرار','Button size'],['edit','تعديل الأزرار','Edit buttons'],['resume','استئناف','Resume'],['quit','خروج','Quit'],['travel','الانتقال السريع','Fast travel'],['win','انتصار!','Victory!'],['lose','هزيمة','Defeated'],['replay','إعادة','Replay'],['next','التالي','Next'],['menu','القائمة','Menu'],['lvl','مستوى','Level'],['owned','مملوك','Owned'],['equip','تجهيز','Equip'],['equipped','مُجهّز','Equipped'],['tw','الأسلحة','Weapons'],['to','الأزياء','Outfits'],['tg','مظاهر الأسلحة','Gun skins'],['noc','عملات غير كافية','Not enough coins'],['noammo','لا ذخيرة','No ammo'],['nothing','لا شيء','Nothing'],['allydown','سقط حليف!','Ally down!'],['o_kill','اقضِ على الأعداء','Eliminate enemies'],['o_int','اجمع الوثائق (✋)','Collect intel (✋)'],['o_surv','اصمد','Survive'],['o_boss','اقضِ على القائد','Kill the commander'],['reset','مسح التقدم','Reset progress'],['zc','المدينة','City'],['zb','القاعدة العسكرية','Military base'],['zf','الغابة','Forest'],['zd','الصحراء','Desert'],['zr','الجسر','Bridge'],['dcl','تمت المطالبة','Already claimed'],['rw','المكافأة','Reward'],['unl','فتح جديد!','Unlocked!'],['wheel','عجلة الحظ','Lucky Wheel'],['spin','أدر العجلة','Spin'],['wnext','المحاولة القادمة','Next spin in'],['won','ربحت','You won'],['dup','مكرر','Duplicate'],['fpsl','FPS','FPS'],['apk','📲 تثبيت اللعبة على الهاتف','📲 Install the game'],['tod','وقت اليوم','Time of day'],['dayt','نهار','Day'],['sunset','غروب','Sunset'],['night','ليل','Night'],['rconf','اضغط مرة أخرى للتأكيد','Tap again to confirm'],['pname','اسم اللاعب','Player name'],['wk','أسبوعي','Weekly']];
 const L={ar:{},en:{}};TX.forEach(x=>{L.ar[x[0]]=x[1];L.en[x[0]]=x[2]});
 /* OPT-v32: labels for the optional 30 fps render cap */
 [['fcap','معدل الإطارات','Frame rate'],['f60','60 إطار','60 FPS'],['f30','30 إطار · حرارة أقل','30 FPS · cooler']].forEach(x=>{L.ar[x[0]]=x[1];L.en[x[0]]=x[2]});
@@ -1496,7 +1496,7 @@ function nadeArc(){
 function throwPlayerGrenade(power){
  if(state!='play'||P.grenades<=0||P.grenadeCD>0){if(P.grenades<=0)toast('لا توجد قنابل');return}
  const pw=clamp(power===undefined?1:power,.35,1);
- P.grenades--;P.grenadeCD=.55;
+ P.grenades--;P.grenadeCD=.55;P.sqRally=tm+6;
  const fwx=-Math.sin(P.yaw),fwz=-Math.cos(P.yaw),v0=8+pw*10,up=3.6+clamp(-P.pitch,0,1.2)*5+pw*1.6;
  const g=new THREE.Mesh(GD,MM(0xe65b32));g.scale.setScalar(.34);g.position.set(P.x+fwx*.8,P.y+1.25,P.z+fwz*.8);world.add(g);
  PGR.push({x:g.position.x,z:g.position.z,vx:fwx*v0,vz:fwz*v0,vy:up,t:1.8,m:g});hud();snd('clk')}
@@ -1673,7 +1673,7 @@ function ai(e,dt){
   /* v55: every teammate is a real player: he hunts and loots on his own ground and never trails the player.
      Two things bring him back - the "hold" order and the player being in danger; then he sprints over and
      covers him. If the player drives away in a vehicle they stay behind and keep fighting. */
-  const dP=Math.hypot(e.x-P.x,e.z-P.z),guard=(e.guard||0)>tm&&dP<115,goP=(SQHOLD&&e.sq)?SQHOLD:(guard&&dP>9?P:null);
+  const dP=Math.hypot(e.x-P.x,e.z-P.z),guard=(e.guard||0)>tm&&dP<115,rally=(P.sqRally||0)>tm&&dP<130,goP=(SQHOLD&&e.sq)?SQHOLD:((guard||rally)&&dP>9?P:null);
   let gx=0,gz=0,chase=0;
   if(e.lw&&PK.includes(e.lw)&&!guard){gx=e.lw.x-e.x;gz=e.lw.z-e.z;chase=1}
   else{e.lw=null;
@@ -1730,7 +1730,7 @@ function wreckUpd(dt){
 }
 /* ===== v31: molotov cocktail - fire that burns players, bots and vehicles; water puts it out ===== */
 function throwMolotov(){if(state!='play'||P.molo<=0||P.grenadeCD>0){if(P.molo<=0)toast(S.lang=='ar'?'لا توجد قنابل مولوتوف':'No molotovs');return}
- P.molo--;P.grenadeCD=.6;const fwx=-Math.sin(P.yaw),fwz=-Math.cos(P.yaw),g=new THREE.Group();
+ P.molo--;P.grenadeCD=.6;P.sqRally=tm+6;const fwx=-Math.sin(P.yaw),fwz=-Math.cos(P.yaw),g=new THREE.Group();
  {const bt=new THREE.Mesh(CY,MB(0x2f7a3a));bt.scale.set(.09,.42,.09);g.add(bt);
   const cap=new THREE.Mesh(CY,MB(0xb9c4cc));cap.scale.set(.1,.13,.1);cap.position.y=.27;g.add(cap);
   const rag=new THREE.Mesh(GB,MB(0xffcf6a));rag.scale.set(.06,.17,.06);rag.position.y=.41;g.add(rag)}
@@ -1746,10 +1746,10 @@ function moloUpd(dt){
  for(let i=FIRES.length-1;i>=0;i--){const f=FIRES[i];f.t-=dt;f.dt-=dt;
   if(f.dt<=0){f.dt=.17;fx(new V(f.x+rnd(-.9,.9),.4+rnd(0,.3),f.z+rnd(-.9,.9)),1,0,1.2,.2,.6);if(Math.random()<.35)smogAt(f.x+rnd(-.7,.7),1.4,f.z+rnd(-.7,.7),rnd(1.2,1.9))}
   f.hit-=dt;if(f.hit<=0){f.hit=.32;const r=2.7;
-   for(const e of ES)if(e.t=='e'&&!e.dead){const d=Math.hypot(e.x-f.x,e.z-f.z);if(d<r)dmgE(e,9*(1-d/r)+4,false,P,'molotov')}
-   for(const v of VEH)if(v!==P.veh&&v.hp>0&&!v.sunk){const d=Math.hypot(v.x-f.x,v.z-f.z);if(d<r+1)vehDmg(v,20*(1-d/(r+1))+6)}
+   for(const e of ES)if(e.t=='e'&&!e.dead){const d=Math.hypot(e.x-f.x,e.z-f.z);if(d<r)dmgE(e,18*(1-d/r)+8,false,P,'molotov')}
+   for(const v of VEH)if(v!==P.veh&&v.hp>0&&!v.sunk){const d=Math.hypot(v.x-f.x,v.z-f.z);if(d<r+1)vehDmg(v,35*(1-d/(r+1))+10)}
    for(const b of BR.slice())if(Math.hypot(b.x-f.x,b.z-f.z)<r)boom(b);
-   const dp=Math.hypot(P.x-f.x,P.z-f.z);if(dp<r)hurt(dp<1.1?9:7*(1-dp/r)+3,{x:f.x,z:f.z})}
+   const dp=Math.hypot(P.x-f.x,P.z-f.z);if(dp<r)hurt(dp<1.1?16:12*(1-dp/r)+5,{x:f.x,z:f.z})}
   if(f.t<=0)FIRES.splice(i,1)}
 }
 
@@ -1991,20 +1991,23 @@ function collectHealthLoot(){if(state!='play')return;let best=null,bd=5.0;
 
 
 /* ===== v55: "عجلة الحظ الميدانية" — a wheel of fortune of my own design that appears where you land ===== */
-const FWPRIZE=[['h',1,20],['a',1,18],['w',2,15],['m',1,14],['v2',1,12],['c',320,11],['ds',1,6],['g',1,4]];
+const FWPRIZE=[['h',1,18],['a',1,16],['w',2,14],['m',1,13],['v2',1,11],['c',320,10],['ds',1,6],['g',1,4],['x',1,3],['r',1,2]];
 let FWHEEL=null,FWHINT=0;
 function mkFieldWheel(x,z){
- const g=new THREE.Group(),cols=[0xe63946,0x2f80ed,0x3aa655,0xd99100,0x8e44ad,0x00a0a8];
- const rim=new THREE.Mesh(new THREE.TorusGeometry(1.55,.13,10,48),MM(0x8a6a2a));rim.position.y=2.35;g.add(rim);
- const face=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,.1,44),MM(0x14212f));face.rotation.x=Math.PI/2;face.position.y=2.35;g.add(face);
- for(let i=0;i<12;i++){const a=i/12*6.2832,m=new THREE.Mesh(new THREE.BoxGeometry(.62,1.34,.14),M(cols[i%6]));
-  m.position.set(Math.cos(a)*.78,2.35+Math.sin(a)*.78,.07);m.rotation.z=a-Math.PI/2;g.add(m)}
- const hub=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.2,20),MM(0xffd24a));hub.rotation.x=Math.PI/2;hub.position.set(0,2.35,.14);g.add(hub);
- const ptr=new THREE.Mesh(new THREE.ConeGeometry(.2,.5,4),MB(0xff3b30));ptr.position.set(0,3.98,.1);ptr.rotation.z=Math.PI;g.add(ptr);
- for(const px of[-1.62,1.62]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.13,.17,2.4,10),MM(0x5a4a34));p.position.set(px,1.2,0);g.add(p)}
- const base=new THREE.Mesh(new THREE.BoxGeometry(4.4,.35,1.5),MM(0x3b3f45));base.position.y=.17;g.add(base);
- const gl=new THREE.Mesh(new THREE.CircleGeometry(2.2,28),new THREE.MeshBasicMaterial({color:0xffc94a,transparent:true,opacity:.18,side:THREE.DoubleSide}));gl.rotation.x=-Math.PI/2;gl.position.y=.36;g.add(gl);
- const lb=lootLabel(S.lang=='ar'?'🎡 عجلة الحظ':'🎡 LUCKY WHEEL','#ffc94a');lb.position.set(0,3.12,0);lb.scale.set(3.1,.78,1);g.add(lb);
+ const g=new THREE.Group(),cols=[0xff3366,0x33ccff,0x66ff66,0xffcc33,0xcc66ff,0xff9933,0x33ffcc,0xff6699];
+ /* v56: new look - hexagonal star wheel with neon glow */
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(1.62,.16,12,6),MM(0x1a1a2e));rim.position.y=2.35;g.add(rim);
+ const rim2=new THREE.Mesh(new THREE.TorusGeometry(1.62,.06,8,6),new THREE.MeshBasicMaterial({color:0x00ffff,transparent:true,opacity:.85}));rim2.position.y=2.35;g.add(rim2);
+ const face=new THREE.Mesh(new THREE.CylinderGeometry(1.55,1.55,.12,6),MM(0x0a0f1e));face.rotation.x=Math.PI/2;face.position.y=2.35;g.add(face);
+ for(let i=0;i<8;i++){const a=i/8*6.2832,m=new THREE.Mesh(new THREE.BoxGeometry(.72,1.42,.16),M(cols[i]));
+  m.position.set(Math.cos(a)*.82,2.35+Math.sin(a)*.82,.08);m.rotation.z=a-Math.PI/2;g.add(m)}
+ const star=new THREE.Mesh(new THREE.OctahedronGeometry(.38,0),MM(0xffd700));star.position.set(0,2.35,.2);g.add(star);
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.24,8),MM(0xff3366));hub.rotation.x=Math.PI/2;hub.position.set(0,2.35,.16);g.add(hub);
+ const ptr=new THREE.Mesh(new THREE.ConeGeometry(.22,.55,4),MB(0xff3366));ptr.position.set(0,4.02,.1);ptr.rotation.z=Math.PI;g.add(ptr);
+ for(const px of[-1.7,1.7]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.14,.18,2.45,8),MM(0x2a2a3a));p.position.set(px,1.22,0);g.add(p)}
+ const base=new THREE.Mesh(new THREE.BoxGeometry(4.6,.38,1.6),MM(0x1a1a2e));base.position.y=.19;g.add(base);
+ const gl=new THREE.Mesh(new THREE.CircleGeometry(2.35,32),new THREE.MeshBasicMaterial({color:0x00ffff,transparent:true,opacity:.14,side:THREE.DoubleSide}));gl.rotation.x=-Math.PI/2;gl.position.y=.4;g.add(gl);
+ const lb=lootLabel(S.lang=='ar'?'🎡 عجلة الحظ':'🎡 LUCKY WHEEL','#00ffff');lb.position.set(0,3.18,0);lb.scale.set(3.2,.8,1);g.add(lb);
  g.position.set(x,0,z);g.rotation.y=rnd(0,6.283);world.add(g);
  return{x,z,m:g,rot0:0,spin:0,dur:0,t:0,res:null,used:0}}
 function spinFieldWheel(){
@@ -2023,6 +2026,8 @@ function fwright(){
  else if(q[0]=='ds'){addPK('ds',FWHEEL.x+.95,FWHEEL.z+.5);toast('🎡 🔴 '+(ar?'استدعاء الدروب':'Call drop'))}
  else if(q[0]=='w'){addPK('w',FWHEEL.x+.95,FWHEEL.z+.5,Math.max(0,q[1]|0));toast('🎡 🔫 '+(ar?'سلاح':'Weapon'))}
  else if(q[0]=='v2'){addPK('v2',FWHEEL.x+.95,FWHEEL.z+.5);toast('🎡 🦺 '+(ar?'سدرية ٢':'Vest Lv2'))}
+ else if(q[0]=='r'){S.coins+=300;P.ar=Math.min(100,(P.ar||0)+60);P.vest=3;toast('🎡 ✨ '+(ar?'جائزة نادرة: سدرية ٣ + 300 عملة':'Rare prize: Vest Lv3 + 300 coins'));hud();snd('star');banner(ar?'🎡 جائزة نادرة!':'🎡 RARE PRIZE!');return}
+ else if(q[0]=='x'){S.coins+=800;P.ar=Math.min(100,(P.ar||0)+90);P.vest=3;P.helm=3;P.grenades=Math.min(9,P.grenades+5);addPK('w',FWHEEL.x+.95,FWHEEL.z+.5,Math.max(0,8));toast('🎡 💎 '+(ar?'جائزة أسطورية: سدرية ٣ + خوذة ٣ + 800 عملة + سلاح + 5 قنابل':'Legendary: Vest3 + Helm3 + 800 coins + weapon + 5 grenades'));hud();snd('star');banner(ar?'🎡 💎 جائزة أسطورية!':'🎡 💎 LEGENDARY!');return}
  else{addPK(q[0],FWHEEL.x+.95,FWHEEL.z+.5);toast('🎡 '+ITN[q[0]][ar?0:1])}
  snd('star');banner(ar?'🎡 جائزة العجلة!':'🎡 WHEEL PRIZE!')}
 function fieldWheelTick(dt){
@@ -3267,7 +3272,7 @@ function gov(d){gv.a+=d;gv.n++;if(gv.a<1)return;const f=gv.n/gv.a;gv.a=gv.n=0;mu
  /* v31: graphics quality never drops automatically during a match - the player's choice stays */
  if(f<31)gv.lo=(gv.lo||0)+1;else gv.lo=0;if(f>50)gv.hi=(gv.hi||0)+1;else gv.hi=0}
 /* ===== v32 · المرحلة 0: عداد أداء HUD يُحدَّث كل 1000ms (لا يمس الرسم) ===== */
-const BUILD='v55',plog=[],PV2=new THREE.Vector2(),PH={el:null,txt:null,f:0,t:0,dts:[],on:0};
+const BUILD='v56',plog=[],PV2=new THREE.Vector2(),PH={el:null,txt:null,f:0,t:0,dts:[],on:0};
 function perfHud(rdt){
  if(!PH.on)return;
  PH.f++;PH.t+=rdt;PH.dts.push(Math.min(rdt,1));if(PH.dts.length>240)PH.dts.shift();if(PH.t<1)return;
@@ -3425,7 +3430,7 @@ function card(o,type,i,shop){const ow=own(type,i);if(!shop&&!ow)return'';const e
 
 function rChars(){$('genr').innerHTML=[0,1].map(g=>'<button class="b '+(S.gen==g?'g':'d')+'" onclick="G.gen('+g+')">'+(g?'♀ ':'♂ ')+t(g?'female':'male')+'</button>').join('');$('charl').innerHTML=SK.map((o,i)=>skinOK(i)?card(o,'s',i,false):'').join('');fig()}
 function rArs(){$('arsw').innerHTML=W.map((o,i)=>card(o,'w',i,true)).join('');$('arsg').innerHTML=GS.map((o,i)=>card(o,'g',i,false)).join('');fig()}
-let tab='w';function rShop(){$('coin').textContent='🪙 '+S.coins;if(tab=='u'){$('shopl').innerHTML=rUpg();return}const a=tab=='w'?W:tab=='s'?SK:GS;$('shopl').innerHTML=a.map((o,i)=>tab=='s'&&!skinOK(i)?'':card(o,tab,i,true)).join('')}
+let tab='w';function wkItems(){const pool=[];W.forEach((o,i)=>pool.push({ty:'w',i}));SK.forEach((o,i)=>pool.push({ty:'s',i}));GS.forEach((o,i)=>pool.push({ty:'g',i}));const s=Math.floor(Date.now()/604800000);for(let i=pool.length-1;i>0;i--){const j=(s*9301+i*49297)%(i+1);const t=pool[i];pool[i]=pool[j];pool[j]=t}return pool.slice(0,8)}function rShop(){$('coin').textContent='🪙 '+S.coins;if(tab=='u'){$('shopl').innerHTML=rUpg();return}if(tab=='k'){const pool=wkItems();$('shopl').innerHTML='<div style="font-size:12px;opacity:.8;margin-bottom:6px">🔄 '+(S.lang=='ar'?'عروض الأسبوع (تتغير كل 7 أيام)':'Weekly deals (rotate every 7 days)')+'</div>'+pool.map(p=>{const o=(p.ty=='w'?W:p.ty=='s'?SK:GS)[p.i];return (p.ty=='s'&&!skinOK(p.i))?'':card(o,p.ty,p.i,true)}).join('');return}const a=tab=='w'?W:tab=='s'?SK:GS;$('shopl').innerHTML=a.map((o,i)=>tab=='s'&&!skinOK(i)?'':card(o,tab,i,true)).join('')}
 function rPause(){}
 function seg(k,labels,vals){return'<div class="row">'+labels.map((l,i)=>'<button class="b '+(S[k]==vals[i]?'':'d')+'" onclick="G.set(\''+k+'\','+vals[i]+')">'+l+'</button>').join('')+'</div>'}
 function rSet(){$('setl').innerHTML='<div>'+t('quality')+'</div>'+seg('q',[t('low'),t('med'),t('high')],[0,1,2])+'<div>'+t('diff')+'</div>'+seg('dif',[t('easy'),t('normal'),t('hard')],[0,1,2])+'<div>'+t('wx')+'</div>'+seg('wm',[t('auto'),t('clear'),t('rain')],[0,1,2])

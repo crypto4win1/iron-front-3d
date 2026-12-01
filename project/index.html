@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/style.css?v=54">
+<link rel="stylesheet" href="css/style.css?v=56">
 </head><body>
 <canvas id="c"></canvas><div id="look"></div>
 <div id="hud">
@@ -78,7 +78,7 @@
  <div class="row"><button class="b g" data-i="play" onclick="G.play()"></button><button class="b d" data-i="back" onclick="G.show('menu')"></button></div></div>
 <div class="scr" id="chars"><h2 data-i="chars"></h2><div class="row" id="genr"></div><canvas class="fig" width="220" height="340"></canvas><div class="row" id="charl"></div><button class="b d" data-i="back" onclick="G.show('menu')"></button></div>
 <div class="scr" id="arsenal"><h2 data-i="arsenal"></h2><div style="font-size:12px;opacity:.85" data-i="slh"></div><canvas class="fig" width="220" height="340"></canvas><div class="row" id="arsw"></div><h2 data-i="tg"></h2><div class="row" id="arsg"></div><button class="b d" data-i="back" onclick="G.show('menu')"></button></div>
-<div class="scr" id="shop"><h2 data-i="shop"></h2><div id="coin"></div><div class="row"><button class="b d" data-i="tw" onclick="G.tab('w')"></button><button class="b d" data-i="to" onclick="G.tab('s')"></button><button class="b d" data-i="tg" onclick="G.tab('g')"></button><button class="b d" data-i="upg" onclick="G.tab('u')"></button></div><div class="row" id="shopl"></div><button class="b d" data-i="back" onclick="G.show('menu')"></button></div>
+<div class="scr" id="shop"><h2 data-i="shop"></h2><div id="coin"></div><div class="row"><button class="b d" data-i="tw" onclick="G.tab('w')"></button><button class="b d" data-i="to" onclick="G.tab('s')"></button><button class="b d" data-i="tg" onclick="G.tab('g')"></button><button class="b d" data-i="wk" onclick="G.tab('k')"></button><button class="b d" data-i="upg" onclick="G.tab('u')"></button></div><div class="row" id="shopl"></div><button class="b d" data-i="back" onclick="G.show('menu')"></button></div>
 <div class="scr" id="set"><h2 data-i="set"></h2><div id="setl"></div><button class="b d" data-i="back" onclick="G.back()"></button></div>
 <div class="scr" id="wheel"><h2 data-i="wheel"></h2><div id="wbox"><div id="wptr">▼</div><canvas id="wc" width="260" height="260"></canvas></div><div id="wt"></div><div id="wr" style="font-size:18px;color:#ffb703;min-height:24px"></div><div id="wl" style="font-size:12px;max-width:320px"></div><div class="row"><button class="b g" id="wsp" data-i="spin" onclick="G.spin()"></button><button class="b d" data-i="back" onclick="G.show('menu')"></button></div></div>
 <div class="scr" id="res"><h2 data-i="res"></h2><div id="rinfo" style="font-size:13px;opacity:.85"></div><div id="rprog"><i id="rbar"></i></div><div id="rst" style="font-size:13px;min-height:18px"></div><div class="row"><button class="b g" data-i="resdl" onclick="G.dl()"></button></div><div style="font-size:12px;opacity:.8" data-i="srv"></div><input id="rsrv" type="text" placeholder="https://..." onchange="G.srv(this.value)"><div class="row"><button class="b d" data-i="back" onclick="G.show('menu')"></button></div></div>
@@ -90,15 +90,15 @@
 <div id="pwahelp"><div class="ph-b"><b>⬇️ Iron Front</b>
  <ol><li>افتح رابط اللعبة في المتصفح مباشرة.</li><li>من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية».</li></ol>
  <small>اللعبة تعمل من المتصفح — لا حاجة لأي ملف.</small><button class="b g" id="pwax">تم</button></div></div>
-<script src="js/three.min.js?v=54"></script>
+<script src="js/three.min.js?v=56"></script>
 <script>window.addEventListener("load",function(){setTimeout(function(){window.__boot()},40)});window.addEventListener("error",function(e){var l=document.getElementById("ld");if(l)l.textContent="Error: "+e.message});</script>
-<script src="js/assets2d.js?v=54"></script>
-<script src="js/game.js?v=54"></script>
-<script src="js/mp.js?v=54"></script>
+<script src="js/assets2d.js?v=56"></script>
+<script src="js/game.js?v=56"></script>
+<script src="js/mp.js?v=56"></script>
 <script>window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__ifPrompt=e});window.addEventListener('appinstalled',function(){window.__ifPrompt=null;try{var h=document.getElementById('pwahelp');if(h)h.classList.remove('on')}catch(_){}})</script>
 <script>/* ===== v52: boot-time update guard ===== */
 (function(){
-  var B='v55',N=55;
+  var B='v56',N=56;
   var O='https://iron-front-3d-enhanced-mobile-xr7ugm.freebuff.site/';
   var APK='https://github.com/crypto4win1/iron-front-3d/releases/latest/download/IronFront3D.apk';
   var app=/game\.local$/.test(location.hostname)||location.protocol==='file:';

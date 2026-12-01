@@ -1,11 +1,11 @@
 {
-  "build": "v55",
-  "code": 55,
+  "build": "v56",
+  "code": 56,
   "date": "2026-12-01",
   "page": "https://iron-front-3d-enhanced-mobile-xr7ugm.freebuff.site",
   "apk": "https://github.com/crypto4win1/iron-front-3d/releases/latest/download/IronFront3D.apk",
   "notes": {
-    "ar": "نسخة v55: زر القفز يعبر بك نوافذ المنازل دخولًا وخروجًا، والجسر صار حائطًا حقيقيًا فلا تدخل فيه، وأُخفيت نافذة الأداء الزرقاء عند بدء اللعب (تظهر فقط بطلبها). عجلة حظ ميدانية جديدة من تصميمنا تظهر حيث تهبط: دوّرها بيدك لتأخذ إسعافًا أو درعًا أو سلاحًا أو عملات أو استدعاء دروب. التحديات صارت 11 نوعًا وتُعرض 4 يوميًا. الفريق لم يعد يتبعك: كل رفيق يقاتل ويجمع الغنائم في منطقته وحده، ولا يهرع إليك إلا عند الخطر ليحميك، ولا يركب مركبتك إلا إذا كان على بعد متر واحد منها، وإن ابتعدت بالمركبة يبقى في مكانه يقاتل.",
-    "en": "v55: the jump button now vaults you through house windows in and out, the bridge ramp is a real wall so you can no longer clip into the deck, and the blue performance overlay no longer opens on start (on demand only). A new field lucky wheel of our own design appears where you land - spin it by hand for a medkit, armour, a weapon, coins or a call-drop beacon. Challenges now have 11 kinds and 4 are shown daily. Teammates no longer trail you: each one fights and loots his own ground alone, rushes to protect you only when you are in danger, boards your vehicle only from one metre away, and keeps fighting in place if you drive off."
+    "ar": "نسخة v56: متجر أسبوعي دوّار (عروض تتغير كل 7 أيام)، عجلة حظ جديدة الشكل مع جائزة نادرة/أسطورية (سدرية ٣، خوذة ٣، 800 عملة، سلاح، قنابل) بدل العملات فقط، فريقك يندمج ويهرع إليك عند رمي قنبلة أو مولوتوف، وضرر المولوتوف ازداد.",
+    "en": "v56: weekly rotating shop (deals change every 7 days), redesigned lucky wheel with rare/legendary prizes (Vest3, Helm3, 800 coins, weapon, grenades) instead of coins only, squadmates rally to you when you throw a grenade or molotov, and molotov damage increased."
   }
 }
