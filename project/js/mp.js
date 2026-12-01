@@ -12,6 +12,7 @@ let room=qp.get('room')||'ironfront';
 let name=qp.get('name')||localStorage.getItem('if_mp_name')||'لاعب';
 let id=null,seq=0,on=false,connecting=false,seq0=0;
 const peers=new Map();
+const team=new Map();   /* v52: LAN teammates (like a PUBG squad of 4) */
 let pollCtl=null,lastSend=0,state0={t:0};
 const enc=encodeURIComponent, sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
@@ -24,6 +25,7 @@ ui.innerHTML='<div class="box">'+
  '<label>غرفة / فريق</label><input id="mproom" type="text" value="'+esc(room)+'">'+
  '<label>اسمك</label><input id="mpname" type="text" value="'+esc(name)+'">'+
  '<div class="st" id="mpst">غير متصل</div>'+
+ '<div class="mppl" id="mppl"><div class="mpp none">لا أحد متصل بعد</div></div>'+
  '<div class="row"><button class="b g" id="mpgo">اتصال</button><button class="b d" id="mpx">إغلاق</button></div>'+
  '<div class="lnk" id="mplink" style="display:none"></div>'+
  '<div class="row"><button class="b" id="mpcopy" style="display:none">📋 نسخ عنوان الانضمام</button></div>'+
@@ -31,6 +33,15 @@ ui.innerHTML='<div class="box">'+
  '</div>';
 document.body.appendChild(ui);
 function st(t,err){const e=$('mpst');if(e){e.textContent=t;e.className='st'+(err?' err':'')}}
+function renderPeers(){
+ const el=$('mppl');if(!el)return;let h='',i=0;
+ for(const p of peers.values()){i++;const t=team.has(p.id);
+  h+='<div class="mpp"><span>'+esc(p.name)+(t?' <em>✔</em>':'')+'</span><button data-id="'+esc(p.id)+'" data-n="'+esc(p.name)+'" class="'+(t?'on':'')+'">'+(t?'في فريقك':'➕ أضف للفريق')+'</button></div>'}
+ el.innerHTML=h||'<div class="mpp none">لا أحد متصل بعد</div>';
+ el.querySelectorAll('button[data-id]').forEach(b=>{b.onclick=()=>{
+  if(team.has(b.dataset.id))team.delete(b.dataset.id);
+  else{team.set(b.dataset.id,b.dataset.n);send({t:'team',name});st('✔ '+(b.dataset.n||'')+' في فريقك — '+(team.size+1)+'/4')}
+  renderPeers()}})}
 function fillLink(){const l=$('mplink'),c=$('mpcopy');if(!base){l.style.display=c.style.display='none';return}
  const u=base.replace(/\/+$/,'')+'/?mp=1&room='+enc(room)+'&name='+enc(name);
  l.style.display=c.style.display='block';l.textContent='🔗 '+u;l.dataset.u=u}
@@ -84,8 +95,9 @@ function send(msg){
 }
 function handle(m){
  if(!m||m.id===id)return;const msg=m.msg||{};
- if(msg.t=='hi')ensurePeer({id:m.id,name:msg.name,color:msg.color});
- else if(msg.t=='bye'){const p=peers.get(m.id);if(p)removePeer(m.id,p)}
+ if(msg.t=='hi'){ensurePeer({id:m.id,name:msg.name,color:msg.color});renderPeers()}
+ else if(msg.t=='team'){team.set(m.id,msg.name||'لاعب');renderPeers();st('🤝 '+(msg.name||'لاعب')+' أضافك إلى فريقه')}
+ else if(msg.t=='bye'){const p=peers.get(m.id);if(p)removePeer(m.id,p);team.delete(m.id);renderPeers()}
  else if(msg.t=='st'){const p=ensurePeer({id:m.id,name:msg.name,color:msg.color});if(!p)return;
   p.tx=+msg.x||0;p.ty=+msg.y||0;p.tz=+msg.z||0;p.tyaw=+msg.yaw||0;p.pr=!!msg.pr;p.cr=!!msg.cr;p.pl=msg.pl!==0;p.last=performance.now();
   if(p.av){p.av.visible=p.pl}}
@@ -139,7 +151,7 @@ function tick(dt){
  send({t:'st',x:+P.x.toFixed(2),z:+P.z.toFixed(2),y:+(P.y||0).toFixed(2),yaw:+P.yaw.toFixed(3),pr:P.prone?1:0,cr:P.crouch?1:0,pl:1,name,color:COLORS[0],hp:Math.round(P.hp)});
 }
 window.__NET={tick,shot:(pl)=>send({t:'sh',pl:pl?1:0})};
-window.IFMP={open,close,connect,disconnect,get on(){return on},get peers(){return peers.size}};
+window.IFMP={open,close,connect,disconnect,get on(){return on},get peers(){return peers.size},get team(){return team.size},renderPeers};
 addEventListener('beforeunload',()=>{if(on&&id)send({t:'bye'})});
 if(AUTO&&location.protocol=='http:'){
  const go=()=>{const I=window.__IF;if(!I){setTimeout(go,600);return}open();if(base)connect()};setTimeout(go,1200);

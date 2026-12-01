@@ -484,10 +484,20 @@ body.zm #vig,body.zm #flare{opacity:0!important}
 .sqc em{font-style:normal;font-size:9.5px;font-weight:900;color:#9dffb4;text-shadow:0 1px 2px #000;white-space:nowrap;min-width:20px}
 
 /* ===== v19: combat feedback, squad command, adrenaline ===== */
-#kf{position:absolute;right:calc(8px + env(safe-area-inset-right,0px));top:160px;display:flex;flex-direction:column;align-items:flex-end;gap:3px;pointer-events:none;max-width:210px}
-.kfi{display:flex;align-items:center;gap:5px;padding:2px 9px;border-radius:12px;background:rgba(6,12,22,.7);border:1px solid rgba(255,255,255,.2);font-size:11px;font-weight:800;animation:kfin .25s ease-out;white-space:nowrap;transition:opacity .4s}
-.kfi.out{opacity:0}.kfi i{font-style:normal}.kfi b.kp{color:#ffd24a}.kfi b.ks{color:#7dffb0}.kfi b.ke{color:#ff7a6a}.kfi b.kv{color:#cfd6e4}.kfi b.kz{color:#7fb8ff}
-@keyframes kfin{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+/* v49: kill banner - centered at the top of the screen: killer name + small kill icon + victim name */
+#kf{position:absolute;left:50%;right:auto;top:calc(env(safe-area-inset-top,0px) + 106px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;max-width:min(94vw,420px);z-index:60}
+.kfi{display:flex;align-items:center;justify-content:center;gap:8px;max-width:min(94vw,420px);padding:5px 12px;border-radius:3px;direction:ltr;background:linear-gradient(90deg,rgba(238,241,246,.95),rgba(205,211,220,.91));border:1px solid rgba(118,127,140,.6);box-shadow:0 2px 10px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.75);font:800 clamp(10px,2.9vw,13px)/1 "Rajdhani","Segoe UI",system-ui,sans-serif;letter-spacing:.05em;white-space:nowrap;animation:kfin .22s ease-out;transition:opacity .4s,transform .4s}
+.kfi.out{opacity:0;transform:translateY(-8px)}
+.kfi .kn,.kfi .kv{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;color:#1c222b;text-shadow:0 1px 0 rgba(255,255,255,.75)}
+.kfi .kn.p{color:#7a4a00}
+.kfi .kn.z{flex:none;color:#4b525c}
+.kfi .kv{color:#252c36}
+.kfi .kw{display:flex;align-items:center;flex:none;color:#3a424d;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+/* v51: the kill notice is now light grey and can be dragged like the buttons (Settings -> Edit buttons) */
+body.edmode #kf{pointer-events:auto;cursor:move;touch-action:none;outline:2px dashed #f5c518;outline-offset:6px;border-radius:8px;min-width:150px;min-height:40px;padding:4px}
+body.edmode #kf:empty::before{content:'☠ إشعار القتل — اسحبني';display:block;padding:7px 12px;border-radius:3px;font:800 11px/1 Tahoma,Arial,sans-serif;color:#1c222b;background:linear-gradient(90deg,rgba(238,241,246,.95),rgba(205,211,220,.91));border:1px solid rgba(118,127,140,.6)}
+.kfi .kw em{font-style:normal;font-size:clamp(11px,3.2vw,14px);line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.75))}
+@keyframes kfin{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
 #dnum{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .dnp{position:absolute;font-weight:900;font-size:17px;color:#fff;text-shadow:0 0 4px #000,0 2px 0 #000;animation:dnup .8s ease-out forwards;transform:translate(-50%,-50%)}
 .dnp.hs{color:#ffd24a;font-size:23px;text-shadow:0 0 8px #ff9a00,0 2px 0 #000}
@@ -600,3 +610,223 @@ body.rush #rsh{opacity:1;animation:rshp .5s ease-in-out infinite alternate}
 #vbr{pointer-events:auto;width:20px;height:20px;padding:0;border:0;border-radius:7px;background:rgba(58,155,255,.35);color:#eaf4ff;font:800 13px/1 Tahoma,Arial,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
 #vbr:active{background:rgba(255,183,3,.6);color:#2a1a00;transform:scale(.92)}
 #vbr[data-busy]{opacity:.55}
+
+/* ===== v48: cloud update prompt (asks every player to move to the newest build) ===== */
+#updO{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(4,8,14,.8)}
+#updO.on{display:flex}
+#updC{width:min(92vw,340px);padding:16px 16px 10px;border-radius:10px;text-align:center;color:#f4e6e3;background:linear-gradient(180deg,rgba(28,21,21,.99),rgba(14,12,14,.99));border:1px solid rgba(255,92,80,.42);box-shadow:0 14px 40px rgba(0,0,0,.65),inset 0 0 22px rgba(255,60,50,.08);font-family:inherit;animation:updin .18s ease-out}
+#updC .ut{display:block;font-size:17px;font-weight:900;letter-spacing:.02em;color:#ffb3a8}
+#updC .uv{display:block;margin-top:3px;font-size:12px;font-weight:800;color:#9fe8ff;direction:ltr}
+#updC .un{margin:9px 0 12px;font-size:12px;line-height:1.55;color:#e7d9d6}
+#updC button{display:block;width:100%;margin-top:6px;padding:12px;border-radius:8px;border:0;font:900 14px/1 inherit;letter-spacing:.02em;cursor:pointer}
+#updC #updB{background:linear-gradient(#37b56a,#1d8a4c);color:#fff;box-shadow:0 4px 0 #12613a}
+#updC #updB:active{transform:translateY(2px);box-shadow:0 2px 0 #12613a}
+#updC #updL{background:rgba(255,255,255,.07);color:#d8cfcd;border:1px solid rgba(255,255,255,.16)}
+@keyframes updin{from{opacity:0;transform:scale(.94) translateY(8px)}to{opacity:1;transform:none}}
+
+/* ================= v52 ================= */
+/* FPS readout removed from the HUD */
+#fps{display:none!important}
+/* lobby: the three real play modes (solo / duo / squad of 4) */
+#lb-modes{display:flex!important;gap:6px;margin-top:4px}
+#lb-modes .km{--a:#2f80ed;--b:#174a8a;--e:#0b2340;min-height:38px;font-size:clamp(11px,1.7vh,14px);letter-spacing:.3px}
+#lb-modes #lb-duo{--a:#2fb9a0;--b:#127264;--e:#06312b}
+#lb-modes #lb-squad{--a:#ffd45e;--b:#d99400;--e:#6b4600;color:#2a1800}
+@media (max-height:430px){#lb-modes{display:flex!important}#lb-modes .km{min-height:30px;font-size:10.5px}}
+/* compact in-game typography (readable, but smaller than v51) */
+#st{font-size:11.5px}
+#ms{font-size:12px;max-width:74vw;margin:0 auto}
+#am{font-size:13.5px;padding:3px 14px}
+#tl div{font-size:11.5px;padding:2px 10px}
+#hint{font-size:12px;padding:4px 12px}
+#ban{font-size:clamp(20px,4.6vw,34px)}
+#lives{font-size:12px}
+#mp{font-size:9.5px}
+#zhud{font-size:11px;max-width:170px}
+#zhud small{font-size:9.5px}
+#zout{font-size:14px}#zar{font-size:28px}
+.sl{font-size:10.5px;min-width:112px;padding:3px 8px 3px 5px}
+.sl b{width:17px;height:17px;font-size:10px}
+.sl i{font-size:9.5px}
+#bBagN{font-size:calc(8px*var(--u))!important}
+.dnp{font-size:14px}.dnp.hs{font-size:18px}
+#sqd .sqc b{font-size:9px}#sqd .sqc em{font-size:8.5px}
+#low{font-size:10px}
+/* kill feed: transparent glass + light text */
+#kf{top:calc(env(safe-area-inset-top,0px) + 88px)}
+.kfi{background:rgba(248,250,255,.10);border:1px solid rgba(232,240,255,.34);box-shadow:0 2px 10px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.18);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font-size:clamp(9px,2.5vw,11.5px);padding:4px 10px}
+.kfi .kn,.kfi .kv{color:#f2f6fc;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.kfi .kn.p{color:#ffe0ac}
+.kfi .kn.z{color:#cdd7e4}
+.kfi .kw{color:#dfe8f4;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+.kfi .kw em{font-size:clamp(9px,2.7vw,12px)}
+body.edmode #kf:empty::before{color:#f2f6fc;background:rgba(248,250,255,.12);border-color:rgba(232,240,255,.4)}
+/* v52: LAN players list + add-to-team rows */
+#mpui .mppl{max-height:150px;overflow:auto;display:flex;flex-direction:column;gap:4px;margin:6px 0}
+#mpui .mpp{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0a111c;border:1px solid #2b3c56;border-radius:8px;padding:4px 8px;font-size:12px;color:#d9e6f7}
+#mpui .mpp.none{justify-content:center;opacity:.7;font-size:11.5px}
+#mpui .mpp em{font-style:normal;color:#6fdc9a}
+#mpui .mpp button{border:0;border-radius:7px;padding:5px 9px;font:800 11px/1 inherit;cursor:pointer;background:linear-gradient(#3b8ee0,#1c5aa0);color:#fff}
+#mpui .mpp button.on{background:linear-gradient(#4fce8a,#1c8a52)}
+
+/* =====================================================================
+   v53 — lobby rebuilt from the reference art: animated key-art
+   background, glossy icon tiles, mode cards and a 3-D luck wheel
+   ===================================================================== */
+#menu{background:#070b14 url(../sprites/lobby-bg.jpg) center/cover no-repeat;padding:0;overflow:hidden;touch-action:none}
+#menu::before{content:'';position:absolute;inset:-8%;z-index:0;background:url(../sprites/lobby-bg.jpg) center/cover no-repeat;animation:lbken 32s ease-in-out infinite alternate;will-change:transform}
+#menu::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:
+  linear-gradient(180deg,rgba(3,7,16,.86) 0,rgba(3,7,16,.10) 20%,rgba(3,7,16,.08) 56%,rgba(3,7,16,.90) 100%),
+  radial-gradient(ellipse at 50% 80%,rgba(255,168,60,.22),transparent 62%)}
+@keyframes lbken{0%{transform:scale(1.02) translate3d(0,0,0)}100%{transform:scale(1.15) translate3d(-1.6%,-1.2%,0)}}
+#menu>*{z-index:2}
+#menu>#lb-fx{z-index:3}
+#lb-brand{display:none!important}
+#lb-top{position:absolute;left:0;right:0;top:0;height:auto;padding:calc(5px + env(safe-area-inset-top,0px)) 9px 4px;align-items:flex-start}
+#lb-prof{padding:3px 9px 3px 3px;border-radius:14px;background:linear-gradient(100deg,rgba(10,20,40,.92),rgba(10,20,40,.55));border:1.5px solid rgba(255,255,255,.22)}
+#lb-av{width:36px;height:36px;border-radius:10px;font-size:19px}
+#lb-name{font-size:12px}
+#lb-lv{font-size:9px}
+#lb-rank{font-size:9.5px;padding:2px 7px}
+#lb-cur{gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:62vw}
+#lb-coin{font-size:11px;padding:5px 9px;border-radius:12px}
+#lb-cur .ki{width:34px;height:34px;border-radius:11px;font-size:15px;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,rgba(30,48,80,.95),rgba(10,16,30,.95));border:1.5px solid rgba(255,255,255,.22);box-shadow:0 4px 10px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.2)}
+/* ---- left: glossy icon tiles with a caption ---- */
+#lb-left{left:calc(8px + env(safe-area-inset-left,0px));top:calc(62px + env(safe-area-inset-top,0px));bottom:auto;width:clamp(52px,13vw,66px);gap:7px;justify-content:flex-start}
+#lb-left .kn{width:100%;aspect-ratio:1/1;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;
+  background:linear-gradient(165deg,rgba(26,44,76,.96),rgba(7,13,26,.96));border:1.6px solid rgba(255,255,255,.2);
+  box-shadow:0 6px 14px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.22)}
+#lb-left .kn:active{transform:translateY(2px) scale(.97)}
+#lb-left .kn u{text-decoration:none;font-size:clamp(17px,5vh,24px);line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+#lb-left .kn span{font-size:clamp(7.5px,1.5vh,9.5px);font-weight:900;letter-spacing:.2px;white-space:nowrap;color:#dbe7ff}
+#lb-left .c-blue{border-color:rgba(96,176,255,.75);box-shadow:0 6px 14px rgba(30,110,220,.35),inset 0 1px 0 rgba(255,255,255,.24)}
+#lb-left .c-red{border-color:rgba(255,110,100,.75);box-shadow:0 6px 14px rgba(200,50,40,.35),inset 0 1px 0 rgba(255,255,255,.24)}
+#lb-left .c-green{border-color:rgba(90,235,150,.7);box-shadow:0 6px 14px rgba(30,170,90,.35),inset 0 1px 0 rgba(255,255,255,.24)}
+#lb-left .c-gold{border-color:rgba(255,205,80,.8);box-shadow:0 6px 14px rgba(220,150,20,.38),inset 0 1px 0 rgba(255,255,255,.26)}
+#lb-left .c-purple{border-color:rgba(190,130,255,.75);box-shadow:0 6px 14px rgba(140,60,220,.35),inset 0 1px 0 rgba(255,255,255,.24)}
+/* ---- centre stage ---- */
+#lb-mid{top:calc(58px + env(safe-area-inset-top,0px));bottom:132px;width:min(320px,56vw)}
+#lb-brbadge{font-size:clamp(9px,1.8vh,11px);letter-spacing:2px;padding:2px 10px;border-radius:9px;background:rgba(10,18,34,.6);border:1px solid rgba(255,255,255,.2)}
+#lb-brsub{font-size:clamp(8px,1.5vh,9.5px);opacity:.85;margin:2px 0 0;text-align:center}
+#lb-stage::before{bottom:1%;height:16%;background:radial-gradient(ellipse,rgba(120,220,255,.55),rgba(60,140,255,.22) 45%,transparent 72%)}
+#lb-wp{font-size:10px;padding:2px 10px}
+/* ---- right: mission card ---- */
+#lb-right{right:calc(8px + env(safe-area-inset-right,0px));top:calc(62px + env(safe-area-inset-top,0px));bottom:auto;width:min(150px,34vw);gap:6px;justify-content:flex-start}
+#lb-card{padding:7px 8px;border-radius:14px;gap:3px;background:linear-gradient(160deg,rgba(20,36,66,.92),rgba(8,14,28,.94));border:1.4px solid rgba(255,255,255,.2)}
+#lb-card .lc-row span,#lb-card .lc-row small,#lb-card .lc-row a{font-size:8.5px!important;line-height:1.3}
+#lb-card #lc-name{font-size:11px}
+#lb-prev,#lb-next{width:24px;height:24px;font-size:11px}
+/* ---- bottom: 3 mode cards + big start button ---- */
+#lb-bottom{position:absolute;left:0;right:0;bottom:calc(4px + env(safe-area-inset-bottom,0px));z-index:4;display:flex;flex-direction:column;gap:6px;padding:0 9px}
+#lb-modes{display:flex;gap:6px;justify-content:center}
+#lb-bottom .km{flex:1 1 0;max-width:130px;height:52px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:0;border:1.6px solid rgba(255,255,255,.24);
+  background:linear-gradient(165deg,rgba(24,42,74,.96),rgba(8,14,28,.96));box-shadow:0 6px 14px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.2);color:#e8f2ff}
+#lb-bottom .km em{font-style:normal;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center}
+#lb-bottom .km em svg{width:clamp(16px,2.6vh,21px);height:auto;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
+#lb-bottom .km span{font-size:9.5px;font-weight:900;letter-spacing:.6px;line-height:1.1}
+#lb-bottom .km small{font-size:7.5px;opacity:.75;line-height:1}
+#lb-bottom .km.c-sky{border-color:rgba(96,176,255,.8);box-shadow:0 6px 14px rgba(30,110,220,.4),inset 0 1px 0 rgba(255,255,255,.24)}
+#lb-bottom .km.c-teal{border-color:rgba(80,235,200,.8);box-shadow:0 6px 14px rgba(20,180,150,.4),inset 0 1px 0 rgba(255,255,255,.24)}
+#lb-bottom .km.c-gold{border-color:rgba(255,205,80,.85);box-shadow:0 6px 14px rgba(220,150,20,.45),inset 0 1px 0 rgba(255,255,255,.26)}
+#lb-go{width:100%;height:clamp(46px,7.4vh,56px);border-radius:15px;font-size:clamp(16px,3.4vh,21px);letter-spacing:1px;
+  background:linear-gradient(180deg,#ffe98a,#ffb301 52%,#e87900);color:#2a1500;border:2px solid #fff3b8;
+  box-shadow:0 5px 0 #8a4a00,0 12px 24px rgba(255,150,0,.45),inset 0 2px 0 rgba(255,255,255,.8)}
+#lb-bot{bottom:calc(112px + env(safe-area-inset-bottom,0px));left:14%;right:14%}
+#lb-tip{font-size:9.5px;line-height:1.3;padding:1px 8px;background:rgba(0,0,0,.4)}
+@media (min-width:760px){
+  #lb-left{width:74px;top:78px}
+  #lb-bottom{flex-direction:row-reverse;align-items:center;justify-content:space-between;padding:0 16px}
+  #lb-go{max-width:420px;height:64px;font-size:24px}
+  #lb-modes{flex:0 0 auto}
+  #lb-bottom .km{width:110px;height:64px}
+  #lb-mid{bottom:112px;width:min(380px,40vw)}
+}
+/* ---- 3-D luck wheel ---- */
+#wbox{perspective:900px;perspective-origin:50% 40%;width:min(78vw,320px);height:min(78vw,320px);margin:6px auto 0;position:relative;filter:drop-shadow(0 18px 26px rgba(0,0,0,.6))}
+#wbox::before{content:'';position:absolute;inset:-7%;border-radius:50%;background:conic-gradient(from 200deg,#7a4a00,#ffd24a,#fff6c0,#ffb400,#8a5300,#ffdf7a,#7a4a00);box-shadow:inset 0 0 22px rgba(0,0,0,.55),0 0 22px rgba(255,180,40,.45);z-index:0}
+#wbox::after{content:'';position:absolute;inset:6%;border-radius:50%;z-index:2;pointer-events:none;
+  background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.55),rgba(255,255,255,.06) 42%,transparent 62%),
+             radial-gradient(circle at 50% 50%,transparent 58%,rgba(0,0,0,.32) 92%);
+  box-shadow:inset 0 0 26px rgba(0,0,0,.5)}
+#wc{position:absolute;inset:6%;width:88%;height:88%;margin:auto;display:block;z-index:1;transform:rotateX(18deg);transform-origin:50% 50%;transition:transform 4.1s cubic-bezier(.12,.72,.06,1);border-radius:50%}
+#wptr{position:absolute;left:50%;top:-14px;transform:translateX(-50%);font-size:30px;z-index:5;color:#ffe08a;text-shadow:0 3px 6px #000;filter:drop-shadow(0 0 6px rgba(255,190,60,.9))}
+#wheel{background:radial-gradient(ellipse at 50% 0%,rgba(255,170,60,.16),transparent 55%),#0a1020}
+#wheel h2{color:#ffd98a;text-shadow:0 2px 8px rgba(255,150,20,.5)}
+#wheel #wt,#wheel #wr,#wheel #wl{font-size:11px!important}
+#wheel #wsp{background:linear-gradient(#ffe98a,#ffb301 52%,#e87900);color:#2a1500;border:2px solid #fff3b8;box-shadow:0 4px 0 #8a4a00,0 10px 20px rgba(255,150,0,.4)}
+/* v53b — compact top bar so the currency row never pushes over the stage */
+#lb-top{height:auto;align-items:flex-start;gap:6px;padding:calc(4px + env(safe-area-inset-top,0px)) 8px 2px}
+#lb-prof{gap:6px;padding:2px 7px 2px 2px;border-radius:12px}
+#lb-av{width:30px;height:30px;font-size:16px;border-radius:9px}
+#lb-name{font-size:11px}
+#lb-xp{height:4px}
+#lb-cur{gap:4px;max-width:54vw;align-items:flex-start}
+#lb-cur .ki{width:26px;height:26px;border-radius:9px;font-size:13px}
+#lb-coin{font-size:10px;padding:4px 7px;border-radius:10px}
+#lb-rank{display:none}
+#lb-mid{top:calc(56px + env(safe-area-inset-top,0px))}
+#lb-left{top:calc(58px + env(safe-area-inset-top,0px))}
+#lb-right{display:none}
+@media (min-width:760px){#lb-right{display:flex}}
+
+#wbox::before,#wbox::after{content:""!important}
+
+/* =====================================================================
+   v54 — the lobby becomes a 3-D stage: perspective icon tiles that float
+   and breathe, a spinning light ring under the character, tilting mode
+   cards with bobbing emblems and a chrome sheen on the start button
+   ===================================================================== */
+#lb-left{perspective:560px;perspective-origin:50% 50%;transform-style:preserve-3d}
+#lb-left .kn{transform-style:preserve-3d;will-change:transform;animation:lb3dFloat 6.2s ease-in-out infinite}
+#lb-left .kn:nth-child(1){animation-delay:-.1s}
+#lb-left .kn:nth-child(2){animation-delay:-1.5s}
+#lb-left .kn:nth-child(3){animation-delay:-2.9s}
+#lb-left .kn:nth-child(4){animation-delay:-4.3s}
+#lb-left .kn:nth-child(5){animation-delay:-5.5s}
+#lb-left .kn u{transform-origin:50% 65%;animation:lb3dIco 3.4s ease-in-out infinite}
+#lb-left .kn:nth-child(2n) u{animation-delay:-1.1s}
+#lb-left .kn:nth-child(3n) u{animation-delay:-2.2s}
+#lb-left .kn:active{animation-play-state:paused;transform:rotateY(-3deg) translateY(3px) scale(.95)!important}
+@keyframes lb3dFloat{
+ 0%,100%{transform:rotateY(-13deg) rotateX(2deg) translate3d(0,0,0)}
+ 50%{transform:rotateY(-9deg) rotateX(-2deg) translate3d(1px,-3px,6px)}}
+@keyframes lb3dIco{
+ 0%,100%{transform:translateY(0) rotate(0) scale(1);filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+ 45%{transform:translateY(-2px) rotate(-7deg) scale(1.09);filter:drop-shadow(0 0 7px rgba(255,205,120,.85))}
+ 70%{transform:translateY(-1px) rotate(3deg) scale(1.04)}}
+/* ---- top-right icon row: a slow bob, each one out of phase ---- */
+#lb-cur .ki{animation:lbBob 5.4s ease-in-out infinite}
+#lb-cur .ki:nth-child(2){animation-delay:-1.1s}
+#lb-cur .ki:nth-child(3){animation-delay:-2.2s}
+#lb-cur .ki:nth-child(4){animation-delay:-3.3s}
+#lb-cur .ki:nth-child(5){animation-delay:-4.1s}
+@keyframes lbBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+/* ---- rotating light ring and holo floor under the character ---- */
+#lb-stage::before{animation:lbHalo 9s linear infinite;opacity:.9;
+  background:radial-gradient(ellipse at 50% 62%,rgba(120,225,255,.5),rgba(50,120,255,.2) 46%,transparent 74%),
+    conic-gradient(from 0deg,rgba(120,230,255,0) 0deg,rgba(120,230,255,.55) 62deg,rgba(120,230,255,0) 128deg,rgba(255,200,90,.45) 205deg,rgba(120,230,255,0) 300deg)}
+@keyframes lbHalo{to{transform:translateX(-50%) rotate(360deg)}}
+#lb-stage canvas{animation:lbBreathe 7s ease-in-out infinite}
+@keyframes lbBreathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.012)}}
+/* ---- mode cards: tilting chrome plates with bouncing emblems ---- */
+#lb-modes{perspective:640px}
+#lb-bottom .km{transform-origin:50% 100%;will-change:transform;animation:lbCard 5.8s ease-in-out infinite}
+#lb-bottom .km:nth-child(1){animation-delay:-.2s}
+#lb-bottom .km:nth-child(2){animation-delay:-2s}
+#lb-bottom .km:nth-child(3){animation-delay:-3.8s}
+#lb-bottom .km em{animation:lb3dIco 3.1s ease-in-out infinite}
+#lb-bottom .km:nth-child(2) em{animation-delay:-1s}
+#lb-bottom .km:nth-child(3) em{animation-delay:-2s}
+#lb-bottom .km:active{animation-play-state:paused;transform:rotateX(1deg) translateY(3px) scale(.96)!important}
+@keyframes lbCard{
+ 0%,100%{transform:rotateX(10deg) translateY(0)}
+ 50%{transform:rotateX(6deg) translateY(-3px)}}
+/* ---- start button: chrome sweep + pulsing outer glow ---- */
+#lb-go{position:relative;overflow:hidden;animation:lbGoPulse 2.8s ease-in-out infinite}
+#lb-go::after{content:'';position:absolute;top:-20%;left:-55%;width:32%;height:140%;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-20deg);animation:lbSweep 3.6s ease-in-out infinite}
+@keyframes lbSweep{0%{left:-55%}55%{left:125%}100%{left:125%}}
+@keyframes lbGoPulse{0%,100%{box-shadow:0 5px 0 #8a4a00,0 12px 24px rgba(255,150,0,.45),inset 0 2px 0 rgba(255,255,255,.8)}
+ 50%{box-shadow:0 5px 0 #8a4a00,0 14px 30px rgba(255,170,20,.65),inset 0 2px 0 rgba(255,255,255,.9)}}
+@media (prefers-reduced-motion:reduce){
+ #lb-left .kn,#lb-left .kn u,#lb-cur .ki,#lb-stage::before,#lb-stage canvas,#lb-bottom .km,#lb-bottom .km em,#lb-go,#lb-go::after{animation:none!important}}
