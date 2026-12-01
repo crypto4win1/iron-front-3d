@@ -1,11 +1,11 @@
 {
-  "build": "v56",
-  "code": 56,
+  "build": "v57",
+  "code": 57,
   "date": "2026-12-01",
   "page": "https://iron-front-3d-enhanced-mobile-xr7ugm.freebuff.site",
   "apk": "https://github.com/crypto4win1/iron-front-3d/releases/latest/download/IronFront3D.apk",
   "notes": {
-    "ar": "نسخة v56: متجر أسبوعي دوّار (عروض تتغير كل 7 أيام)، عجلة حظ جديدة الشكل مع جائزة نادرة/أسطورية (سدرية ٣، خوذة ٣، 800 عملة، سلاح، قنابل) بدل العملات فقط، فريقك يندمج ويهرع إليك عند رمي قنبلة أو مولوتوف، وضرر المولوتوف ازداد.",
-    "en": "v56: weekly rotating shop (deals change every 7 days), redesigned lucky wheel with rare/legendary prizes (Vest3, Helm3, 800 coins, weapon, grenades) instead of coins only, squadmates rally to you when you throw a grenade or molotov, and molotov damage increased."
+    "ar": "نسخة v57: عجلة حظ دائرية بجوائز متنوعة، منع تداخل اللاعبين والبوتات مع الجسور، تخفيف ضغط الرسومات (LOD) لسلاسة على الهاتف، حركة واقعية لفريق (مشي/جري) للوصول إلى اللاعب مع قتال البوتات، عرض صحة الفريق على الشاشة، وإظهار مواقع الفريق على الخريطة.",
+    "en": "v57: circular lucky wheel with varied prizes, prevent player/bots colliding with bridges, reduced graphics pressure (LOD) for smooth phone performance, realistic squad movement (walk/run) to player while fighting bots, squad health on HUD, squad positions on map."
   }
 }

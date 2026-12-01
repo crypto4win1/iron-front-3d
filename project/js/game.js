@@ -1251,6 +1251,7 @@ function minimap(){const c=$('mm').getContext('2d'),s=55/60,gt=hx(MP[S.map].g);
  zoneMini(c,s);
  const dot=(x,z,col,r)=>{c.fillStyle=col;c.beginPath();c.arc((x-P.x)*s,(z-P.z)*s,r,0,7);c.fill()};
  for(const e of ES)if(!e.dead&&e.t!='e')dot(e.x,e.z,e.t=='a'?'#3f6':'#ccc',2.5);
+ for(const s of SQ){const e=s.e;if(e&&!e.dead)dot(e.x,e.z,'#4ade80',3)}
  pingsMini(c,s,dot);
  {const dx=(MAPMK.x-P.x)*s,dz=(MAPMK.z-P.z)*s,dl=Math.hypot(dx,dz)||1,m=Math.min(1,50/dl),ax=dx*m,az=dz*m;
   c.fillStyle='#ff3b30';c.strokeStyle='#fff';c.lineWidth=1.2;c.beginPath();c.arc(ax,az,4,0,7);c.fill();c.stroke()}
@@ -1275,6 +1276,7 @@ function rFullOld(){const cv=$('fm'),c=cv.getContext('2d'),W_=cv.width,k=W_/(MAX
  for(const z of ZN){if(!isDisc(z[1],z[2]))continue;c.fillStyle='#fff';c.strokeStyle='#000';c.lineWidth=3;c.beginPath();c.arc(X(z[1]),Z(z[2]),4,0,7);c.fill();c.strokeText(t(z[0]),X(z[1]),Z(z[2])-8);c.fillText(t(z[0]),X(z[1]),Z(z[2])-8)}
  for(const q of TOWERS)if(isDisc(q.x,q.z)){c.fillStyle='#ffd24a';c.fillRect(X(q.x)-3,Z(q.z)-3,6,6)}
  for(const q of VEH)if(isDisc(q.x,q.z)){c.fillStyle=q.ty=='horse'?'#e0a060':q.T.boat?'#4ad0ff':'#5cf';c.fillRect(X(q.x)-2.5,Z(q.z)-2.5,5,5)}
+ for(const s of SQ){const e=s.e;if(e&&!e.dead&&isDisc(e.x,e.z)){c.fillStyle='#4ade80';c.beginPath();c.arc(X(e.x),Z(e.z),4,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke()}}
  if(AD){c.fillStyle='#ffa500';c.beginPath();c.arc(X(AD.x),Z(AD.z),6,0,7);c.fill();c.fillStyle='#fff';c.fillText('📦',X(AD.x),Z(AD.z)-9)}
  pingsFull(c,X,Z);
  c.save();c.translate(X(P.x),Z(P.z));c.rotate(-P.yaw);c.fillStyle='#fff';c.strokeStyle='#e63946';c.lineWidth=3;c.beginPath();c.moveTo(0,-11);c.lineTo(8,9);c.lineTo(0,5);c.lineTo(-8,9);c.closePath();c.fill();c.stroke();c.restore();
@@ -1423,8 +1425,12 @@ function moveWithCollision(o,dx,dz,r,y){
  const steps=Math.max(1,Math.ceil(dist/0.12));
  let fl=0;
  for(let i=0;i<steps;i++){
+   const px=o.x,pz=o.z;
    o.x+=dx/steps;
    o.z+=dz/steps;
+   const _y=(y===undefined?o.y:y);
+   const _bh=bridgeH(o.x,o.z);
+   if(_bh>_y+.55&&_y>_bh-2.2){o.x=px;o.z=pz}
    const f=collide(o,r,y);
    if(f>fl)fl=f;
  }
@@ -1674,14 +1680,16 @@ function ai(e,dt){
      Two things bring him back - the "hold" order and the player being in danger; then he sprints over and
      covers him. If the player drives away in a vehicle they stay behind and keep fighting. */
   const dP=Math.hypot(e.x-P.x,e.z-P.z),guard=(e.guard||0)>tm&&dP<115,rally=(P.sqRally||0)>tm&&dP<130,goP=(SQHOLD&&e.sq)?SQHOLD:((guard||rally)&&dP>9?P:null);
+  if(!e.tg||e.tg.dead){let _ne=null,_nd=90;for(const _q of ES)if(_q.t=='e'&&!_q.dead){const _d=Math.hypot(_q.x-e.x,_q.z-e.z);if(_d<_nd){_nd=_d;_ne=_q}}e.tg=_ne}
   let gx=0,gz=0,chase=0;
   if(e.lw&&PK.includes(e.lw)&&!guard){gx=e.lw.x-e.x;gz=e.lw.z-e.z;chase=1}
   else{e.lw=null;
    if(goP){gx=goP.x-e.x;gz=goP.z-e.z;chase=1}
+   else if(e.tg&&!e.tg.dead&&Math.hypot(e.tg.x-e.x,e.tg.z-e.z)<70){gx=e.tg.x-e.x;gz=e.tg.z-e.z;chase=1}
    else{if(!e.wp||tm>(e.wpT||0)||Math.hypot(e.wp.x-e.x,e.wp.z-e.z)<2.6){const a=rnd(0,6.283),r=rnd(14,40);e.wp={x:clamp(e.x+Math.cos(a)*r,-MAX_COORD+8,MAX_COORD-8),z:clamp(e.z+Math.sin(a)*r,-MAX_COORD+8,CZ-40)};e.wpT=tm+rnd(6,13)}
     gx=e.wp.x-e.x;gz=e.wp.z-e.z;chase=2}}
   const gl=Math.hypot(gx,gz);if(gl>2.2){mx=gx/gl;mz=gz/gl;sp*=(chase==1?1.85:.9)}
-  if(guard&&e.tg&&!e.tg.dead){const th=e.tg,ad=Math.hypot(th.x-e.x,th.z-e.z);
+  if(e.tg&&!e.tg.dead){const th=e.tg,ad=Math.hypot(th.x-e.x,th.z-e.z);
    if(e.cd<=0&&ad<Math.min(70,fireR(e))&&los(e.x,e.z,th.x,th.z,(e.y||0)+1.3,th===P?P.y+1.5:(th.y||0)+1.3))efire(e,th,ad)}}
  else if(e.t=='e'&&e.sqid!==undefined){
   /* v34: land -> look for loot -> take it -> then push to the fight */
@@ -1991,16 +1999,16 @@ function collectHealthLoot(){if(state!='play')return;let best=null,bd=5.0;
 
 
 /* ===== v55: "عجلة الحظ الميدانية" — a wheel of fortune of my own design that appears where you land ===== */
-const FWPRIZE=[['h',1,18],['a',1,16],['w',2,14],['m',1,13],['v2',1,11],['c',320,10],['ds',1,6],['g',1,4],['x',1,3],['r',1,2]];
+const FWPRIZE=[['h',1,16],['h',2,10],['a',1,14],['a',2,8],['w',1,12],['w',2,8],['m',1,11],['m',2,6],['v2',1,9],['c',320,8],['c',500,4],['ds',1,5],['g',1,4],['g',2,3],['x',1,2],['r',1,1]];
 let FWHEEL=null,FWHINT=0;
 function mkFieldWheel(x,z){
  const g=new THREE.Group(),cols=[0xff3366,0x33ccff,0x66ff66,0xffcc33,0xcc66ff,0xff9933,0x33ffcc,0xff6699];
  /* v56: new look - hexagonal star wheel with neon glow */
- const rim=new THREE.Mesh(new THREE.TorusGeometry(1.62,.16,12,6),MM(0x1a1a2e));rim.position.y=2.35;g.add(rim);
- const rim2=new THREE.Mesh(new THREE.TorusGeometry(1.62,.06,8,6),new THREE.MeshBasicMaterial({color:0x00ffff,transparent:true,opacity:.85}));rim2.position.y=2.35;g.add(rim2);
- const face=new THREE.Mesh(new THREE.CylinderGeometry(1.55,1.55,.12,6),MM(0x0a0f1e));face.rotation.x=Math.PI/2;face.position.y=2.35;g.add(face);
- for(let i=0;i<8;i++){const a=i/8*6.2832,m=new THREE.Mesh(new THREE.BoxGeometry(.72,1.42,.16),M(cols[i]));
-  m.position.set(Math.cos(a)*.82,2.35+Math.sin(a)*.82,.08);m.rotation.z=a-Math.PI/2;g.add(m)}
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(1.62,.16,14,48),MM(0x1a1a2e));rim.position.y=2.35;g.add(rim);
+ const rim2=new THREE.Mesh(new THREE.TorusGeometry(1.62,.06,8,48),new THREE.MeshBasicMaterial({color:0x00ffff,transparent:true,opacity:.85}));rim2.position.y=2.35;g.add(rim2);
+ const face=new THREE.Mesh(new THREE.CylinderGeometry(1.55,1.55,.12,48),MM(0x0a0f1e));face.rotation.x=Math.PI/2;face.position.y=2.35;g.add(face);
+ for(let i=0;i<12;i++){const a=i/12*6.2832,m=new THREE.Mesh(new THREE.BoxGeometry(.52,1.25,.14),M(cols[i%cols.length]));
+  m.position.set(Math.cos(a)*.78,2.35+Math.sin(a)*.78,.08);m.rotation.z=a-Math.PI/2;g.add(m)}
  const star=new THREE.Mesh(new THREE.OctahedronGeometry(.38,0),MM(0xffd700));star.position.set(0,2.35,.2);g.add(star);
  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.24,8),MM(0xff3366));hub.rotation.x=Math.PI/2;hub.position.set(0,2.35,.16);g.add(hub);
  const ptr=new THREE.Mesh(new THREE.ConeGeometry(.22,.55,4),MB(0xff3366));ptr.position.set(0,4.02,.1);ptr.rotation.z=Math.PI;g.add(ptr);
@@ -2238,11 +2246,10 @@ function update(dt){
  if(I.fire&&P.rl<=0&&P.cdn<=0&&!P.fly){fire();if(!W[cw()].a)I.fire=0}   /* v29: fire while parachuting or driving */
  for(let i=ES.length-1;i>=0;i--){const e=ES[i];
   if(e.dead){if(e.ch){world.remove(e.ch);e.ch=null}e.dt-=dt;e.m.rotation.x=-Math.min(1,(1.2-e.dt)*3)*1.5;if(e.m.userData.v2d&&e.m.userData.spr){e.m.userData.spr.material.rotation=e.m.rotation.x;e.m.userData.spr.position.y=Math.max(.2,e.m.userData.spr.position.y-dt*1.2)}if(e.dt<=0){world.remove(e.m);ES.splice(i,1)}continue}
-  if(e.t=='e'&&!e.para){const dd_=(e.x-P.x)*(e.x-P.x)+(e.z-P.z)*(e.z-P.z);if(dd_>40000){if(!e.sl){e.sl=1;world.remove(e.m)}continue}if(e.sl&&dd_<32400){e.sl=0;world.add(e.m)}if(e.sl)continue}
-  if(e.t=='e')e.m.visible=e.para||((e.x-P.x)*(e.x-P.x)+(e.z-P.z)*(e.z-P.z))<16900;
+    if(e.t=='e'&&!e.para){const dd_=(e.x-P.x)*(e.x-P.x)+(e.z-P.z)*(e.z-P.z);if(dd_>22500){if(!e.sl){e.sl=1;world.remove(e.m)}continue}if(e.sl&&dd_<16900){e.sl=0;world.add(e.m)}if(e.sl)continue}if(e.t=='e')e.m.visible=e.para||((e.x-P.x)*(e.x-P.x)+(e.z-P.z)*(e.z-P.z))<10000;
   if(e.t=='e'&&!e.veh&&!e.para){const _d2=(e.x-P.x)*(e.x-P.x)+(e.z-P.z)*(e.z-P.z);
-   if(_d2>22500){e.aiAcc=(e.aiAcc||0)+dt;if(e.aiAcc<.2){e.m.position.set(e.x,e.y||0,e.z);continue}e.aiAcc=0}
-   else if(_d2>4900){e.aiAcc=(e.aiAcc||0)+dt;if(e.aiAcc<.05){e.m.position.set(e.x,e.y||0,e.z);continue}e.aiAcc=0}}
+   if(_d2>14400){e.aiAcc=(e.aiAcc||0)+dt;if(e.aiAcc<.25){e.m.position.set(e.x,e.y||0,e.z);continue}e.aiAcc=0}
+   else if(_d2>3600){e.aiAcc=(e.aiAcc||0)+dt;if(e.aiAcc<.08){e.m.position.set(e.x,e.y||0,e.z);continue}e.aiAcc=0}}
   if(e.ride){const rv=e.ride;e.x=rv.x;e.z=rv.z;e.y=rv.y||0;continue}
   if(e.sqh){e.m.position.set(e.x,e.y||0,e.z);continue}
   {const _a=PERFINFO.dg?performance.now():0;ai(e,dt);if(_a){PERFINFO.ai+=performance.now()-_a;PERFINFO.aiN++}}e.m.position.set(e.x,e.y||0,e.z);{let dd=e.face-e.vf;dd=Math.atan2(Math.sin(dd),Math.cos(dd));const mr=(e.ty=='r'?7:4.6)*dt;if(dd>mr)dd=mr;else if(dd<-mr)dd=-mr;e.face=e.vf+dd;e.vf+=dd*Math.min(1,dt*(e.tg?11:7));e.m.rotation.y=e.vf}if((e.x-P.x)*(e.x-P.x)+(e.z-P.z)*(e.z-P.z)<4900)anim(e.m,e.spd,dt)}
@@ -3184,7 +3191,7 @@ function squadUpd(dt){if(!SQ.length||state!='play')return;const hide=P.para,ar=S
   if(e.hp<e.mhp&&(tm-(e.dmT||-9))>6)e.hp=Math.min(e.mhp,e.hp+e.mhp*.012*dt);}
  if((SQ.upT||0)<=tm){SQ.upT=tm+.2;for(let k=0;k<SQ.length;k++){const s=SQ[k],el=$('sq'+k);if(!el)continue;const e=s.e,f=el.firstChild,fi=RES.url['fc'+(s.ci||0)];
    if(fi&&f._u!==fi){f._u=fi;f.innerHTML='<img src="'+fi+'" alt="">'}
-   el.classList.toggle('dn',!e);el.children[2].firstChild.style.width=(e?clamp(e.hp/e.mhp,0,1)*100:0)+'%';el.lastChild.textContent=e?'✚'+s.kits+((e.ar||0)>1?' 🛡':''):'';el.classList.toggle('lo',!!e&&e.hp<e.mhp*.35)}}}
+   el.classList.toggle('dn',!e);   el.children[2].firstChild.style.width=(e?clamp(e.hp/e.mhp,0,1)*100:0)+'%';el.lastChild.textContent=e?'✚'+s.kits+((e.ar||0)>1?' 🛡':'')+' · HP '+Math.round(clamp(e.hp/e.mhp,0,1)*100)+'%': '';el.classList.toggle('lo',!!e&&e.hp<e.mhp*.35);if(e)el.title='HP '+Math.round(e.hp)+'/'+Math.round(e.mhp)}}}
 
 function sqBoard(e,v){if(e.ride||!e.m||!v||!v.b)return;e.ride=v;e.tg=null;e.al=null;e.gh=1;e.kits=e.kits||2;
  try{v.b.add(e.m);e.m.position.set(0,1.05,.55);e.m.rotation.set(0,0,0);e.m.visible=true}catch(_){e.ride=null}
@@ -3272,7 +3279,7 @@ function gov(d){gv.a+=d;gv.n++;if(gv.a<1)return;const f=gv.n/gv.a;gv.a=gv.n=0;mu
  /* v31: graphics quality never drops automatically during a match - the player's choice stays */
  if(f<31)gv.lo=(gv.lo||0)+1;else gv.lo=0;if(f>50)gv.hi=(gv.hi||0)+1;else gv.hi=0}
 /* ===== v32 · المرحلة 0: عداد أداء HUD يُحدَّث كل 1000ms (لا يمس الرسم) ===== */
-const BUILD='v56',plog=[],PV2=new THREE.Vector2(),PH={el:null,txt:null,f:0,t:0,dts:[],on:0};
+const BUILD='v57',plog=[],PV2=new THREE.Vector2(),PH={el:null,txt:null,f:0,t:0,dts:[],on:0};
 function perfHud(rdt){
  if(!PH.on)return;
  PH.f++;PH.t+=rdt;PH.dts.push(Math.min(rdt,1));if(PH.dts.length>240)PH.dts.shift();if(PH.t<1)return;
