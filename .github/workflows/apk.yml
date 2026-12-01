@@ -22,7 +22,67 @@ jobs:
     env:
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
+      # The release tag carries the source that was shipped, so build from it
+      # (full history is needed to fast-forward main onto it below).
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+          fetch-depth: 0
+
+      - name: Derive version from tag
+        id: v
+        run: |
+          TAG="${{ github.event.release.tag_name || inputs.tag }}"
+          NUM="${TAG#v}"
+          NUM="${NUM%%.*}"
+          case "$NUM" in
+            ''|*[!0-9]*) echo "::error::Tag must look like v42"; exit 1 ;;
+          esac
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "code=$NUM" >> "$GITHUB_OUTPUT"
+          echo "name=${NUM}.0" >> "$GITHUB_OUTPUT"
+          echo "file=IronFront3D-${TAG}.apk" >> "$GITHUB_OUTPUT"
+
+      # Guard: never ship (or build) a release whose tag does not carry the
+      # source of that version - that is how main fell behind v54.
+      - name: Verify source in the tag matches the release
+        env:
+          TAG: ${{ steps.v.outputs.tag }}
+          NUM: ${{ steps.v.outputs.code }}
+        run: |
+          set -euo pipefail
+          CODE=$(python3 -c "import json;print(json.load(open('project/version.json'))['code'])")
+          BUILD=$(python3 -c "import json;print(json.load(open('project/version.json'))['build'])")
+          if [ "$CODE" != "$NUM" ] || [ "$BUILD" != "v$NUM" ]; then
+            echo "::error::Tag $TAG does not match project/version.json ($BUILD, code $CODE). Commit the $TAG source to main first, then publish the release."
+            exit 1
+          fi
+          if ! grep -q "B='v${NUM}'" project/index.html; then
+            echo "::error::project/index.html does not advertise v$NUM (expected B='v$NUM')."
+            exit 1
+          fi
+          echo "source in $TAG matches $BUILD (code $CODE)"
+
+      # Keep main on the released source: fast-forward when behind, no-op when
+      # already there, and refuse to rewrite history when the two diverged.
+      - name: Push source to main
+        env:
+          TAG: ${{ steps.v.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --no-tags origin main
+          if git merge-base --is-ancestor HEAD FETCH_HEAD; then
+            echo "main already contains $TAG ($(git rev-parse --short HEAD)) - nothing to push"
+            exit 0
+          fi
+          if ! git merge-base --is-ancestor FETCH_HEAD HEAD; then
+            echo "::error::main and $TAG have diverged; refusing to force-push. Merge main into the $TAG source and publish again."
+            exit 1
+          fi
+          git push origin HEAD:main
+          echo "fast-forwarded main to $TAG ($(git rev-parse --short HEAD))"
 
       - uses: actions/setup-java@v4
         with:
@@ -45,20 +105,6 @@ jobs:
             exit 1
           fi
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > apkmod/ironfront.jks
-
-      - name: Derive version from tag
-        id: v
-        run: |
-          TAG="${{ github.event.release.tag_name || inputs.tag }}"
-          NUM="${TAG#v}"
-          NUM="${NUM%%.*}"
-          case "$NUM" in
-            ''|*[!0-9]*) echo "::error::Tag must look like v42"; exit 1 ;;
-          esac
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "code=$NUM" >> "$GITHUB_OUTPUT"
-          echo "name=${NUM}.0" >> "$GITHUB_OUTPUT"
-          echo "file=IronFront3D-${TAG}.apk" >> "$GITHUB_OUTPUT"
 
       - name: Build signed APK
         env:
