@@ -51,8 +51,12 @@ jobs:
           NUM: ${{ steps.v.outputs.code }}
         run: |
           set -euo pipefail
-          CODE=$(python3 -c "import json;print(json.load(open('project/version.json'))['code'])")
-          BUILD=$(python3 -c "import json;print(json.load(open('project/version.json'))['build'])")
+          if [ ! -f project/version.json ]; then
+            echo "::error::project/version.json is missing in $TAG, so this tag predates the source of the release. Commit the $TAG source to main, tag that commit, then publish again."
+            exit 1
+          fi
+          CODE=$(python3 -c "import json;print(json.load(open('project/version.json')).get('code',''))")
+          BUILD=$(python3 -c "import json;print(json.load(open('project/version.json')).get('build',''))")
           if [ "$CODE" != "$NUM" ] || [ "$BUILD" != "v$NUM" ]; then
             echo "::error::Tag $TAG does not match project/version.json ($BUILD, code $CODE). Commit the $TAG source to main first, then publish the release."
             exit 1
