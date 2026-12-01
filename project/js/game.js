@@ -222,7 +222,7 @@ const FXT=[rgc(64,[[0,'rgba(255,250,210,1)'],[.25,'rgba(255,190,70,.95)'],[.6,'r
  rgc(64,[[0,'rgba(200,22,12,.95)'],[.5,'rgba(140,10,5,.6)'],[1,'rgba(90,0,0,0)']]),
  rgc(64,[[0,'rgba(220,255,255,1)'],[.3,'rgba(90,220,255,.8)'],[1,'rgba(40,150,255,0)']])].map(c=>new THREE.CanvasTexture(c));
 const FXS=[3,3.4,1.8,3],FXG=[1.4,2.6,.8,.6],FXA=[1,0,0,1];
-const PERFINFO={gpu:'',soft:false,qT:0,shT:0,dg:1,n:0,upd:0,ai:0,aiN:0,veh:0,env:0,ncol:0,nft:0};  /* v32: dg=0 stops all diagnostic collection */
+const PERFINFO={gpu:'',soft:false,qT:0,shT:0,dg:0,n:0,upd:0,ai:0,aiN:0,veh:0,env:0,ncol:0,nft:0};  /* v32: dg=0 stops all diagnostic collection */
 let shake=0,BL=null,FL=null,HL=null,RS=1,chT=0,ZMS=false;const gv={sh:0,a:0,n:0},pr=()=>{const lg=Math.max(innerWidth,innerHeight)||800,d=Math.min(Math.max(devicePixelRatio||1,1),1.5),cap=[1920,1920,2560,3200][S.rq|0];return Math.max(.5,Math.min(cap/lg,d*[1,1.12,1.32][S.q],1.35))*(PERFINFO.soft?.85:1)*RS};
 const hs=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
 const ROOFG=new THREE.ConeGeometry(.7071,1,4);ROOFG.rotateY(Math.PI/4);
@@ -921,7 +921,7 @@ function vehSink(v){if(v.sunk)return;v.sunk=1;
  if(P.veh===v){exitVeh(true);P.para=0;P.open=0;P.pfy=undefined;P.vy=0;P.g=true;P.sw=1;P.y=-1.15;P.fy0=-1.15;toast(S.lang=='ar'?'🌊 غرقت المركبة — اسبح إلى الشاطئ':'🌊 Vehicle sank — swim to shore')}
  for(const e of ES)if(e.veh===v){botExit(e);e.sw=1;e.y=-1.15}
  v.hp=0;v.occ=false;v.sp=0;let t=0;const iv=setInterval(()=>{t++;v.m.position.y-=.26;v.m.rotation.z+=.035;if(t>18){clearInterval(iv);world.remove(v.m);v.m.visible=false}},90)}
-function vehBlow(v){if(v.sunk)return;if(v.ty=='horse'){const p=new V(v.x,1.2,v.z);fx(p,12,2,3,.18,.6);fx(p,6,1,2,.5,.8,-.5);snd('neigh',.9,undefined,{x:v.x,z:v.z});if(P.veh===v)exitVeh(true);dropRider(v);world.remove(v.m);const i=VEH.indexOf(v);if(i>=0)VEH.splice(i,1);return}
+function vehBlow(v){if(v.sunk)return;dcAdd('veh',1);if(v.ty=='horse'){const p=new V(v.x,1.2,v.z);fx(p,12,2,3,.18,.6);fx(p,6,1,2,.5,.8,-.5);snd('neigh',.9,undefined,{x:v.x,z:v.z});if(P.veh===v)exitVeh(true);dropRider(v);world.remove(v.m);const i=VEH.indexOf(v);if(i>=0)VEH.splice(i,1);return}
  const p=new V(v.x,(v.y||0)+1,v.z);const src_=P.veh===v?P:(v.bot&&!v.bot.dead?v.bot:null);fx(p,30,0,9,.32,.9);fx(p,16,1,6,.3,1.3);fx(p,10,1,2.4,.9,2.8,-1.6);bl(p);snd('boom',1,undefined,{x:v.x,z:v.z});
  if(v.bot&&!v.bot.dead){const _b=v.bot;if(_b.m)_b.m.visible=true;dmgE(_b,9999,false,null)}
  for(const e of ES){if(e.dead)continue;const d=Math.hypot(e.x-v.x,e.z-v.z);if(d<9)dmgE(e,170*(1-d/9),false,src_)}
@@ -1119,6 +1119,29 @@ function flyUpd(dt){if(!PLANE)return;
  P.x=PLANE.x;P.z=PLANE.z;P.y=PLANE.y-3;P.vy=0;P.spd=0;P.g=true;PLANE.m.visible=true;engSet(.8);
  if(I.jump||K.Space||K.KeyF){I.jump=0;jumpFromPlane();return}
  if(Math.hypot(PLANE.x,PLANE.z)>MAX_COORD+780)jumpFromPlane()}
+
+/* ===== v55: jumping at a house window vaults you through it - in OR out ===== */
+function vaultWin(){
+ if(P.veh||P.para||P.climbTo!==null||P.sw||P.vault)return false;
+ let best=null,bd=1.25;
+ for(let i=0;i<CO.length;i++){const c=CO[i];
+  if(!c.win||c.off)continue;
+  const ex=Math.max(Math.abs(P.x-c.x)-c.w/2,0),ez=Math.max(Math.abs(P.z-c.z)-c.d/2,0);
+  if(ex>0.02&&ez>0.02)continue;              /* face a wall side, not a corner */
+  const d=Math.hypot(ex,ez);if(d>bd)continue;
+  if(P.y<c.h-2.9||P.y>c.h-.5)continue;        /* ground-floor window vs upper-floor window */
+  bd=d;best=c}
+ if(!best)return false;
+ const axX=best.w<best.d,half=axX?best.w/2:best.d/2;
+ const sx=axX?(P.x>best.x?-1:1):0,sz=axX?0:(P.z>best.z?-1:1);   /* vault to the far side of the wall */
+ P.vault={x:best.x+sx*(half+1.55),z:best.z+sz*(half+1.55),x0:P.x,z0:P.z,t:0,dur:.34};
+ P.wj=1.0;P.vy=Math.max(P.vy,2.6);P.g=false;
+ snd('door',.45,undefined,{x:P.x,z:P.z});
+ return true}
+function vaultStep(dt){const v=P.vault;P.winDuck=1.2;v.t+=dt;const k=Math.min(1,v.t/v.dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+ P.x=v.x0+(v.x-v.x0)*e;P.z=v.z0+(v.z-v.z0)*e;P.vy=0;
+ const fl=collide(P,.4,P.y);if(P.y<fl)P.y=Math.min(fl,P.y+dt*6);P.g=true;
+ if(k>=1){P.vault=null;P.wj=.55;P.y=collide(P,.4,P.y)}}
 function jumpFromPlane(){if(!P.fly)return;P.fly=0;if(PLANE)PLANE.m.visible=true;engOff();
  const y0=PLANE?PLANE.y-6:300,jx=clamp(P.x,-MAX_COORD+140,MAX_COORD-140),jz=clamp(P.z,-MAX_COORD+140,CZ-140);
  CAMY=null;CYAW=null;CPIT=null;CDIST=0;startPara(jx,jz,y0);P.vy=-8;P.pitch=-.8;P.open=0;snd('chute',.5);
@@ -1330,7 +1353,7 @@ function callDrop(){if(state!='play')return;
  if(AD||DQ){toast(t('dbusy'));return}
  const fx_=-Math.sin(P.yaw),fz_=-Math.cos(P.yaw),q=rpos(P.x+fx_*18,P.z+fz_*18,0,7);
  if(!zoneIn(q.x,q.z,22)){toast(t('dzone'));return}
- P.bc--;snd('flare');queueDrop(q.x,q.z,1);hud()}
+ P.bc--;snd('flare');queueDrop(q.x,q.z,1);dcAdd('drop',1);hud()}
 /* v52: “استدعاء الدروب” - a red signal pistol looted in the map; fire it at the sky and the plane comes */
 function summonDrop(){if(state!='play')return false;
  if(DROPCALL>=4){toast(S.lang=='ar'?'انتهت الدروبات الأربعة لهذه الجولة':'All 4 drops are used this round');return false}
@@ -1338,7 +1361,7 @@ function summonDrop(){if(state!='play')return false;
  const fx_=-Math.sin(P.yaw),fz_=-Math.cos(P.yaw),q=rpos(P.x+fx_*16,P.z+fz_*16,0,7);
  snd('flare');shake=Math.max(shake,.25);fx(new V(P.x,P.y+2,P.z),14,2,5,.24,1.2,-1.6);fx(new V(P.x,P.y+1.6,P.z),6,0,2,.15,.5);
  toast(S.lang=='ar'?'🚀 تم إطلاق استدعاء الدروب — الطائرة قادمة':'🚀 Drop beacon fired — plane inbound');
- const ok=queueDrop(q.x,q.z,1);hud();return ok}
+ const ok=queueDrop(q.x,q.z,1);if(ok)dcAdd('drop',1);hud();return ok}
 /* ---- bots spread over the whole map ---- */
 function garrison(){const have=ES.filter(e=>e.t=='e'&&!e.dead).length,tgt=Math.min(clamp(Math.round(94+MI.s*1.4+(S.dif==2?6:S.dif==0?-8:0)),85,100),100)-have,sites=GSP.filter(s=>Math.hypot(s[0]-P.x,s[1]-P.z)>85).sort(()=>Math.random()-.5);let n=0,i=0;
  while(tgt>0&&n<tgt&&sites.length&&i<sites.length*3){const s=sites[i++%sites.length],c=Math.min(tgt-n,1+(Math.random()<.45?1:0)+(Math.random()<.15?1:0));FACC=facOf(s);
@@ -1383,7 +1406,7 @@ function collide(o,r,y){
      if(c.sill&&wj&&y!==undefined&&y<c.h-.05&&y>(c.b||0)-1.2){fl=Math.max(fl,c.h);if(o===P)P.winDuck=.75;continue}   /* step up over a window sill (and duck) instead of being pushed back */
      if(y!==undefined&&y<-4.5&&c.b===undefined&&c.h>0)continue;
      /* v38: while stepping through a window opening the player ducks, so the 1.2 m-high opening can be crossed */
-     const hgt=(o===P&&P.winDuck>0)?1.05:1.75;
+     const hgt=(o===P&&(P.winDuck>0||wj))?1.05:1.75;   /* v55: duck through a window while jumping or vaulting */
      if(c.b!==undefined&&(y===undefined?0:y)+hgt<=c.b+.02)continue;
      if(y!==undefined&&y>=c.h-(c.st?.65:.35)){fl=Math.max(fl,c.h);continue}
      const px=hx-Math.abs(dx),pz=hz-Math.abs(dz);
@@ -1630,7 +1653,7 @@ function ai(e,dt){
    if(tg&&!tg.dead){const ax=tg.x-e.x,az=tg.z-e.z,ad=Math.hypot(ax,az)||1;e.face=Math.atan2(ax,az);
     if(e.cd<=0&&tm>(e.rtm||0)&&ad<Math.max(38,fireR(e))&&los(e.x,e.z,tg.x,tg.z,(e.y||0)+1.3,tg===P?P.y+1.5:(tg.y||0)+1.3))efire(e,tg,ad)}
    if(tm>e.cave.until){e.cave=null;e.x=h.ent.x;e.z=h.ent.z;e.y=0;e.caveT=tm+rnd(55,100)}}}
- else if(tg){const dx=tg.x-e.x,dz=tg.z-e.z,ds=Math.hypot(dx,dz)||1;e.face=Math.atan2(dx,dz);
+ else if(tg&&!(e.t=='a'&&(e.guard||0)>tm)){const dx=tg.x-e.x,dz=tg.z-e.z,ds=Math.hypot(dx,dz)||1;e.face=Math.atan2(dx,dz);
   /* v40: shot at -> dive behind the nearest solid cover, then lean out and return fire */
   if(e.tac&&tm<e.tac.until){
    const cx=e.tac.x-e.x,cz=e.tac.z-e.z,cl=Math.hypot(cx,cz);
@@ -1647,15 +1670,19 @@ function ai(e,dt){
  }
  else if(e.al){const dx=e.al.x-e.x,dz=e.al.z-e.z,ds=Math.hypot(dx,dz);if(ds>4){mx=dx/ds;mz=dz/ds;sp*=1.15}else e.al=null}
  else if(e.t=='a'){
-  /* v53: allies act like real players - they sweep the ground around you on their own and only regroup
-     when they drift too far / you order a hold, and they always break off to fight a threat nearby. */
-  const dP=Math.hypot(e.x-P.x,e.z-P.z),goP=(SQHOLD&&e.sq)?SQHOLD:(dP>34&&!e.tg?P:null);let gx=0,gz=0,chase=0;
-  if(e.lw&&PK.includes(e.lw)){gx=e.lw.x-e.x;gz=e.lw.z-e.z;chase=1}
+  /* v55: every teammate is a real player: he hunts and loots on his own ground and never trails the player.
+     Two things bring him back - the "hold" order and the player being in danger; then he sprints over and
+     covers him. If the player drives away in a vehicle they stay behind and keep fighting. */
+  const dP=Math.hypot(e.x-P.x,e.z-P.z),guard=(e.guard||0)>tm&&dP<115,goP=(SQHOLD&&e.sq)?SQHOLD:(guard&&dP>9?P:null);
+  let gx=0,gz=0,chase=0;
+  if(e.lw&&PK.includes(e.lw)&&!guard){gx=e.lw.x-e.x;gz=e.lw.z-e.z;chase=1}
   else{e.lw=null;
-   if(goP){const o=(goP===P)?e.off:[0,0];gx=goP.x+o[0]-e.x;gz=goP.z+o[1]-e.z;chase=1}
-   else{if(!e.wp||tm>(e.wpT||0)||Math.hypot(e.wp.x-e.x,e.wp.z-e.z)<2.6){const a=rnd(0,6.283),r=rnd(10,26);e.wp={x:clamp(P.x+Math.cos(a)*r,-MAX_COORD+8,MAX_COORD-8),z:clamp(P.z+Math.sin(a)*r,-MAX_COORD+8,CZ-40)};e.wpT=tm+rnd(7,15)}
+   if(goP){gx=goP.x-e.x;gz=goP.z-e.z;chase=1}
+   else{if(!e.wp||tm>(e.wpT||0)||Math.hypot(e.wp.x-e.x,e.wp.z-e.z)<2.6){const a=rnd(0,6.283),r=rnd(14,40);e.wp={x:clamp(e.x+Math.cos(a)*r,-MAX_COORD+8,MAX_COORD-8),z:clamp(e.z+Math.sin(a)*r,-MAX_COORD+8,CZ-40)};e.wpT=tm+rnd(6,13)}
     gx=e.wp.x-e.x;gz=e.wp.z-e.z;chase=2}}
-  const gl=Math.hypot(gx,gz);if(gl>2.2){mx=gx/gl;mz=gz/gl;sp*=(chase==1?1.75:.85)}}
+  const gl=Math.hypot(gx,gz);if(gl>2.2){mx=gx/gl;mz=gz/gl;sp*=(chase==1?1.85:.9)}
+  if(guard&&e.tg&&!e.tg.dead){const th=e.tg,ad=Math.hypot(th.x-e.x,th.z-e.z);
+   if(e.cd<=0&&ad<Math.min(70,fireR(e))&&los(e.x,e.z,th.x,th.z,(e.y||0)+1.3,th===P?P.y+1.5:(th.y||0)+1.3))efire(e,th,ad)}}
  else if(e.t=='e'&&e.sqid!==undefined){
   /* v34: land -> look for loot -> take it -> then push to the fight */
   e.lootT=(e.lootT===undefined?rnd(0,3):e.lootT)-dt;
@@ -1813,7 +1840,7 @@ function shoot(o,d,w,mz){let bt=250,hit=null,hd=false;
  for(const v of VEH){if(v.hp<=0||v===P.veh)continue;const t_=rs(o,d,v.x,(v.y||0)+.9,v.z,(v.T&&v.T.boat)?2.5:2.1);if(t_<bt){bt=t_;hit=v;hd=false}}
  const end=o.clone().add(d.clone().multiplyScalar(bt));tracer(mz,end);if(!hit&&bt<240){fx(end,3,0,2.6,.07,.3);fx(end,1,1,.7,.28,.7,-.4);if(Math.random()<.45)snd('ric',.8,undefined,{x:end.x,z:end.z})}
  if(hit){if(hit.br)boom(hit);else if(hit.T)vehDmg(hit,w.d*(1+.08*S.up.dm)*(1.6+(w.s>1?1:0)));else{RSX.hf=1;dmgE(hit,w.d*(1+.08*S.up.dm)*(hd?2.7:1)*(w.s>1?clamp(1-bt/40,.2,1):1),hd,P,hd?'headshot':'gun');fx(end,4,2,3,.12,.4)}}}
-function hurt(dm,src){if(P.hp<=0||P.inv>0)return;CMB=7;if(src)hitDir(src);if(P.ar>0){const ab=Math.min(P.ar,dm*.6);P.ar-=ab;dm-=ab}dm*=1-gearRed();P.hp-=dm;snd('hurt');if(dm>7)snd('grunt',.7);shake=Math.max(shake,.4);const e=$('dmg');e.style.opacity=.9;setTimeout(()=>e.style.opacity=0,80)}
+function hurt(dm,src){if(P.hp<=0||P.inv>0)return;CMB=7;P.dmgT=tm;if(src)hitDir(src);if(P.ar>0){const ab=Math.min(P.ar,dm*.6);P.ar-=ab;dm-=ab}dm*=1-gearRed();P.hp-=dm;snd('hurt');if(dm>7)snd('grunt',.7);shake=Math.max(shake,.4);const e=$('dmg');e.style.opacity=.9;setTimeout(()=>e.style.opacity=0,80)}
 function hm(hd){const e=$('hm');e.style.color=hd?'#f33':'#fff';e.style.opacity=1;setTimeout(()=>e.style.opacity=0,120);snd('hit')}
 
 /* v47: small name plate above each bot's head - thin uppercase text with a soft dark edge,
@@ -1962,6 +1989,54 @@ function collectHealthLoot(){if(state!='play')return;let best=null,bd=5.0;
  if(P.hp>=P.mh){toast('الصحة ممتلئة');return}
  P.hp=Math.min(P.mh,P.hp+40);world.remove(best.m);PK.splice(PK.indexOf(best),1);snd('pk');toast('💚 +40 صحة');hud()}
 
+
+/* ===== v55: "عجلة الحظ الميدانية" — a wheel of fortune of my own design that appears where you land ===== */
+const FWPRIZE=[['h',1,20],['a',1,18],['w',2,15],['m',1,14],['v2',1,12],['c',320,11],['ds',1,6],['g',1,4]];
+let FWHEEL=null,FWHINT=0;
+function mkFieldWheel(x,z){
+ const g=new THREE.Group(),cols=[0xe63946,0x2f80ed,0x3aa655,0xd99100,0x8e44ad,0x00a0a8];
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(1.55,.13,10,48),MM(0x8a6a2a));rim.position.y=2.35;g.add(rim);
+ const face=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,.1,44),MM(0x14212f));face.rotation.x=Math.PI/2;face.position.y=2.35;g.add(face);
+ for(let i=0;i<12;i++){const a=i/12*6.2832,m=new THREE.Mesh(new THREE.BoxGeometry(.62,1.34,.14),M(cols[i%6]));
+  m.position.set(Math.cos(a)*.78,2.35+Math.sin(a)*.78,.07);m.rotation.z=a-Math.PI/2;g.add(m)}
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.2,20),MM(0xffd24a));hub.rotation.x=Math.PI/2;hub.position.set(0,2.35,.14);g.add(hub);
+ const ptr=new THREE.Mesh(new THREE.ConeGeometry(.2,.5,4),MB(0xff3b30));ptr.position.set(0,3.98,.1);ptr.rotation.z=Math.PI;g.add(ptr);
+ for(const px of[-1.62,1.62]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.13,.17,2.4,10),MM(0x5a4a34));p.position.set(px,1.2,0);g.add(p)}
+ const base=new THREE.Mesh(new THREE.BoxGeometry(4.4,.35,1.5),MM(0x3b3f45));base.position.y=.17;g.add(base);
+ const gl=new THREE.Mesh(new THREE.CircleGeometry(2.2,28),new THREE.MeshBasicMaterial({color:0xffc94a,transparent:true,opacity:.18,side:THREE.DoubleSide}));gl.rotation.x=-Math.PI/2;gl.position.y=.36;g.add(gl);
+ const lb=lootLabel(S.lang=='ar'?'🎡 عجلة الحظ':'🎡 LUCKY WHEEL','#ffc94a');lb.position.set(0,3.12,0);lb.scale.set(3.1,.78,1);g.add(lb);
+ g.position.set(x,0,z);g.rotation.y=rnd(0,6.283);world.add(g);
+ return{x,z,m:g,rot0:0,spin:0,dur:0,t:0,res:null,used:0}}
+function spinFieldWheel(){
+ if(!FWHEEL)return false;
+ if(FWHEEL.spin>0)return false;
+ if(FWHEEL.used){toast(S.lang=='ar'?'🎡 هذه العجلة استُخدمت في هذه الجولة':'🎡 This wheel is already spent this match');return false}
+ FWHEEL.used=1;FWHEEL.spin=1;FWHEEL.dur=2.6;FWHEEL.t=0;FWHEEL.rot0=FWHEEL.m.rotation.y;
+ let tot=0;for(const q of FWPRIZE)tot+=q[2];let r=Math.random()*tot,k=FWPRIZE.length-1;
+ for(let i=0;i<FWPRIZE.length;i++){r-=FWPRIZE[i][2];if(r<0){k=i;break}}
+ FWHEEL.res=FWPRIZE[k];snd('tickhi',.7);
+ toast(S.lang=='ar'?'🎡 العجلة تدور…':'🎡 The wheel is spinning…');
+ return true}
+function fwright(){
+ const q=FWHEEL&&FWHEEL.res;if(!q)return;const ar=S.lang=='ar';
+ if(q[0]=='c'){S.coins+=q[1];toast('🎡 🪙 +'+q[1]);hud()}
+ else if(q[0]=='ds'){addPK('ds',FWHEEL.x+.95,FWHEEL.z+.5);toast('🎡 🔴 '+(ar?'استدعاء الدروب':'Call drop'))}
+ else if(q[0]=='w'){addPK('w',FWHEEL.x+.95,FWHEEL.z+.5,Math.max(0,q[1]|0));toast('🎡 🔫 '+(ar?'سلاح':'Weapon'))}
+ else if(q[0]=='v2'){addPK('v2',FWHEEL.x+.95,FWHEEL.z+.5);toast('🎡 🦺 '+(ar?'سدرية ٢':'Vest Lv2'))}
+ else{addPK(q[0],FWHEEL.x+.95,FWHEEL.z+.5);toast('🎡 '+ITN[q[0]][ar?0:1])}
+ snd('star');banner(ar?'🎡 جائزة العجلة!':'🎡 WHEEL PRIZE!')}
+function fieldWheelTick(dt){
+ if(state!='play')return;
+ if(!FWHEEL){if(P.para||!P.g)return;
+  let x=P.x+Math.cos(P.yaw)*11,z=P.z-Math.sin(P.yaw)*11;
+  if(!free(x,z)||inWater(x,z,1)){x=P.x+4;z=P.z+4}
+  FWHEEL=mkFieldWheel(x,z);return}
+ if(Math.hypot(FWHEEL.x-P.x,FWHEEL.z-P.z)<8&&tm>FWHINT){FWHINT=tm+30;
+  toast(S.lang=='ar'?'🎡 عجلة الحظ هنا — اضغط ✋ لتدويرها':'🎡 Lucky wheel here — press ✋ to spin')}
+ if(FWHEEL.spin>0){FWHEEL.t+=dt;const k=Math.min(1,FWHEEL.t/FWHEEL.dur),e=1-Math.pow(1-k,3);
+  FWHEEL.m.rotation.y=FWHEEL.rot0+e*6.2832*3.4;
+  if(k>=1&&FWHEEL.spin===1){FWHEEL.spin=2;fwright()}}}
+
 /* v54: only the ride button (wheels icon) boards or leaves a vehicle - the hand button never does */
 function rideBtn(){if(state!='play')return;if(P.fly||P.para)return;if(P.veh){exitVeh();return}const nv=nearVeh();if(nv)enterVeh(nv)}
 function interact(){if(state!='play')return;
@@ -1979,7 +2054,7 @@ function interact(){if(state!='play')return;
  /* hand button: open a loot box, or pick up exactly one nearby item */
  const bx_=nearBox();if(bx_){openBox(bx_);return}
  let lp=null,ld=3.2;for(const p of PK){if(p.ty=='i')continue;const d=Math.hypot(p.x-P.x,p.z-P.z);if(d<ld&&Math.abs(P.y-(p.y0||0))<2.4){ld=d;lp=p}}
- if(lp){if(usePK(lp)){world.remove(lp.m);const k=PK.indexOf(lp);if(k>=0)PK.splice(k,1);snd('pk')}return}
+ if(lp){if(usePK(lp)){world.remove(lp.m);const k=PK.indexOf(lp);if(k>=0)PK.splice(k,1);snd('pk');dcAdd('loot',1)}return}
  // ✅ الوثائق = نقاط
  let b=null,bd=4.5;for(const p of PK){if(p.ty=='i'){const d=Math.hypot(p.x-P.x,p.z-P.z);if(d<bd){bd=d;b=p}}}
  if(b){
@@ -1993,6 +2068,7 @@ function interact(){if(state!='play')return;
    chk();
    return;
  }
+ if(FWHEEL&&Math.hypot(FWHEEL.x-P.x,FWHEEL.z-P.z)<3.4){spinFieldWheel();return}
  for(const e of ES)if(e.ty=='n'&&!e.dead&&Math.hypot(e.x-P.x,e.z-P.z)<3.5){toast('💬 '+NPCL[(Math.random()*3)|0][S.lang=='ar'?0:1]);return}
  toast(t('nothing'))}
 
@@ -2009,7 +2085,7 @@ function gainXP(n){RSX.xp+=n;S.xp+=n;while(S.xp>=S.lvl*120){S.xp-=S.lvl*120;S.lv
 function achk(){for(const a of ACH)if(!S.ach[a[0]]&&a[3]()){S.ach[a[0]]=1;S.coins+=a[4];toast('🏆 '+(S.lang=='ar'?a[1]:a[2])+' 🪙+'+a[4])}}
 function toast(s){const d=document.createElement('div');d.textContent=s;$('tl').appendChild(d);setTimeout(()=>d.remove(),2400);if($('tl').children.length>4)$('tl').children[0].remove()}
 
-function startGame(){closeBag();S.sel=1;S.map=0;WARE=0;buildWorld(0);MI={s:1,ty:'br',k:0,n:70,sp:0,t:0,done:0,wv:6};RSX_reset();
+function startGame(){FWHEEL=null;closeBag();S.sel=1;S.map=0;WARE=0;buildWorld(0);MI={s:1,ty:'br',k:0,n:70,sp:0,t:0,done:0,wv:6};RSX_reset();
  Object.assign(P,{x:0,y:0,z:30,vy:0,yaw:0,pitch:0,hp:100+10*S.up.hp,mh:100+10*S.up.hp,ar:0,vest:0,helm:0,lives:1,inv:3,veh:null,para:0,open:0,sw:0,hbT:0,st:100,rl:0,cdn:0,rec:0,wi:0,am:{},climbTo:null,grenades:0,molo:0,grenadeCD:0,smoke:0,smokeCD:0,bc:1+(S.lvl>5?1:0),swT:0,asn:0,fly:0,spdS:0,bag:clamp(S.bag||1,1,3),nHold:0,winDuck:0,wj:0,climbLad:null,name:(S.pname||'').trim()||(S.lang=='ar'?'لاعب':'Player')});   /* v52: one heart, a knife and nothing else - guns, gear, ammo, grenades and coins must be found */
  I.aim=I.crouch=I.prone=I.run=0;syncStance();
  SQUADN=(S.squadMode|0)===2?3:(S.squadMode|0)===1?1:0;DROPCALL=0;P.coin0=S.coins;
@@ -2117,7 +2193,8 @@ function update(dt){
  let iz=I.mz+((K.KeyS||K.ArrowDown)?1:0)-((K.KeyW||K.ArrowUp)?1:0);
  const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}if(il<.12)ix=iz=0;
  planeTick(dt);
- if(P.fly){flyUpd(dt)}
+ if(P.vault){vaultStep(dt)}
+ else if(P.fly){flyUpd(dt)}
  else if(P.veh){vehStep(P.veh,ix,iz,dt,true)}
  else if(P.para){paraUpd(ix,iz,dt)}
  else{
@@ -2125,8 +2202,10 @@ function update(dt){
   const mvX=vx*sp*dt,mvZ=vz*sp*dt,mvDist=Math.hypot(mvX,mvZ);
   P.spd=mvDist/dt;P.spdS=(P.spdS||0)+(P.spd-(P.spdS||0))*Math.min(1,dt*10);
   if(mvDist>.001){const n=Math.max(1,Math.ceil(mvDist/.08));for(let i=0;i<n;i++){const ex=P.x,ez=P.z;P.x+=mvX/n;P.z+=mvZ/n;collide(P,.4,P.y);
+    const _bh=bridgeH(P.x,P.z);if(_bh>P.y+.55&&P.y>_bh-2.2&&P.wj<=0){P.x=ex;P.z=ez;P.spd=0;break}   /* v55: the ramp side is a wall, not a step - no clipping into the deck */
     if(P.g&&P.vy<=0&&P.y>1.1&&P.wj<=0&&collide({x:P.x,z:P.z},.4,P.y)<P.y-.85){P.x=ex;P.z=ez;P.spd=0;break}}}   /* v40: a roof / tower platform / bridge deck has a real edge - walking off is blocked, jumping is not */
   if(P.climbTo===null)P.vy-=22*dt;else P.vy=0;
+  if(I.jump&&vaultWin())I.jump=0;
   if(I.jump&&P.g&&P.climbTo===null&&!P.sw){
    P.wj=.7;   /* v40: this jump also unlocks the window/sill pass and the roof-edge guard */
    const lad=P.y>3.2?BLAD.find(q=>Math.hypot(q.x-P.x,q.z-P.z)<2.4):null;
@@ -2147,7 +2226,7 @@ function update(dt){
   else if(P.climbTo===null&&P.g&&P.y-fl<.95){P.y=fl;P.vy=0;P.fy0=P.y}
   else P.g=false}
  {const _vc=PERFINFO.dg?performance.now():0;for(const v of VEH.slice())if(v!==P.veh&&!v.traf)vehStep(v,0,0,dt,false);vehCollideAll();if(_vc)PERFINFO.veh+=performance.now()-_vc}
- bob+=P.spd*dt*1.8;P.cdn-=dt;if(P.winDuck>0)P.winDuck-=dt;if(P.wj>0)P.wj-=dt;P.rec=Math.max(0,P.rec-dt*.25);
+ fieldWheelTick(dt);S._distT=(S._distT||0)+P.spd*dt;if(S._distT>1){const _dn=Math.floor(S._distT);S._distT-=_dn;dcAdd('dist',_dn)}S._survT=(S._survT||0)+dt;if(S._survT>=1){S._survT=0;dcAdd('surv',1);if(MI.done||state!='play')S._survT=0}bob+=P.spd*dt*1.8;P.cdn-=dt;if(P.winDuck>0)P.winDuck-=dt;if(P.wj>0)P.wj-=dt;P.rec=Math.max(0,P.rec-dt*.25);
  P.grenadeCD=Math.max(0,P.grenadeCD-dt);P.smokeCD=Math.max(0,P.smokeCD-dt);
  if(P.nHold>0){P.nHold+=dt;nadeArc()}
  if(P.rl>0){P.rl-=dt;if(P.rl<=0){const w=cw(),a=P.am[w],n=Math.min(W[w].m-a.mag,a.res);a.mag+=n;a.res-=n;hud()}}
@@ -2159,6 +2238,7 @@ function update(dt){
   if(e.t=='e'&&!e.veh&&!e.para){const _d2=(e.x-P.x)*(e.x-P.x)+(e.z-P.z)*(e.z-P.z);
    if(_d2>22500){e.aiAcc=(e.aiAcc||0)+dt;if(e.aiAcc<.2){e.m.position.set(e.x,e.y||0,e.z);continue}e.aiAcc=0}
    else if(_d2>4900){e.aiAcc=(e.aiAcc||0)+dt;if(e.aiAcc<.05){e.m.position.set(e.x,e.y||0,e.z);continue}e.aiAcc=0}}
+  if(e.ride){const rv=e.ride;e.x=rv.x;e.z=rv.z;e.y=rv.y||0;continue}
   if(e.sqh){e.m.position.set(e.x,e.y||0,e.z);continue}
   {const _a=PERFINFO.dg?performance.now():0;ai(e,dt);if(_a){PERFINFO.ai+=performance.now()-_a;PERFINFO.aiN++}}e.m.position.set(e.x,e.y||0,e.z);{let dd=e.face-e.vf;dd=Math.atan2(Math.sin(dd),Math.cos(dd));const mr=(e.ty=='r'?7:4.6)*dt;if(dd>mr)dd=mr;else if(dd<-mr)dd=-mr;e.face=e.vf+dd;e.vf+=dd*Math.min(1,dt*(e.tg?11:7));e.m.rotation.y=e.vf}if((e.x-P.x)*(e.x-P.x)+(e.z-P.z)*(e.z-P.z)<4900)anim(e.m,e.spd,dt)}
  const alive=ES.filter(e=>e.t=='e'&&!e.dead&&!e.sl&&Math.abs(e.x-P.x)<120&&Math.abs(e.z-P.z)<120).length;
@@ -2469,14 +2549,15 @@ const rankOf=l=>{let r=RK[0];for(const q of RK)if(l>=q[0])r=q;return r};
 const RSX={k:0,hs:0,fired:0,hit:0,hf:0,t:0,zk:0,ph:0,xp:0,c0:0,l0:1};
 function RSX_reset(){Object.assign(RSX,{k:0,hs:0,fired:0,hit:0,hf:0,t:0,zk:0,ph:0,xp:0,c0:S.coins,l0:S.lvl})}
 /* ---- daily challenges ---- */
-const DCP=[['kill',[12,20,30],'قضِ على {n} عدو','Eliminate {n} enemies',80],['hs',[3,5,8],'{n} تصويبات رأس','{n} headshots',90],['win',[1,2],'أنهِ {n} مرحلة','Win {n} levels',110],['zone',[2,3],'اصمد حتى المنطقة {n}','Reach zone {n}',140],['coin',[150,250],'اجمع {n} عملة','Earn {n} coins',60]];
+const DCP=[['kill',[12,20,30],'قضِ على {n} عدو','Eliminate {n} enemies',80],['hs',[3,5,8],'{n} تصويبات رأس','{n} headshots',90],['win',[1,2],'أنهِ {n} مرحلة','Win {n} levels',110],['zone',[2,3],'اصمد حتى المنطقة {n}','Reach zone {n}',140],['coin',[150,250],'اجمع {n} عملة','Earn {n} coins',60],['loot',[8,14,20],'اجمع {n} غنيمة','Loot {n} items',70],['surv',[120,180,240],'انجُ {n} ثانية','Survive {n} seconds',75],['drop',[1,2],'استدعِ {n} إمداد جوي','Call {n} air drops',100],['veh',[2,3],'دمّر {n} مركبة','Destroy {n} vehicles',95],['dist',[800,1500],'اقطع {n} متر','Travel {n} m',65],['lvl',[1,2],'أكمل {n} مرحلة','Clear {n} levels',120]];
+const DCIC=['☠','🎯','🏆','🔵','🪙','🎒','⏱','📦','🚗','🏃','⭐'];
 function dcGet(){const d=new Date().toDateString();if(!S.dc||S.dc.d!==d){let seed=0;for(const ch of d)seed=(seed*31+ch.charCodeAt(0))>>>0;const rr=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
- const idx=[0,1,2,3,4].sort(()=>rr()-.5).slice(0,3);S.dc={d,p:{},c:{},q:idx.map(i=>({id:DCP[i][0],n:DCP[i][1][(rr()*DCP[i][1].length)|0],i}))}}return S.dc}
+ const idx=DCP.map((_,i)=>i).sort(()=>rr()-.5).slice(0,4);S.dc={d,p:{},c:{},q:idx.map(i=>({id:DCP[i][0],n:DCP[i][1][(rr()*DCP[i][1].length)|0],i}))}}return S.dc}
 const dcAdd=(k,n)=>{const d=dcGet();d.p[k]=(d.p[k]||0)+n};
 const dcSet=(k,v)=>{const d=dcGet();d.p[k]=Math.max(d.p[k]||0,v)};
 function rChal(){const d=dcGet(),ar=S.lang=='ar';
  $('chl').innerHTML=d.q.map((q,i)=>{const c=DCP[q.i],p=Math.min(q.n,d.p[q.id]||0),ok=p>=q.n,cl=!!d.c[i];
-  return'<div class="ch '+(cl?'cl':ok?'ok':'')+'"><div class="chi">'+['☠','🎯','🏆','🔵','🪙'][q.i]+'</div><div class="cht"><b>'+(ar?c[2]:c[3]).replace('{n}',q.n)+'</b><div class="chb"><i style="width:'+(p/q.n*100)+'%"></i></div><small>'+p+' / '+q.n+'  ·  🪙 '+c[4]+'  ·  XP 40</small></div>'+(cl?'<span class="chd">✔</span>':ok?'<button class="b g" onclick="G.claim('+i+')">'+t('claim')+'</button>':'<span class="chd">…</span>')+'</div>'}).join('')}
+  return'<div class="ch '+(cl?'cl':ok?'ok':'')+'"><div class="chi">'+DCIC[q.i]+'</div><div class="cht"><b>'+(ar?c[2]:c[3]).replace('{n}',q.n)+'</b><div class="chb"><i style="width:'+(p/q.n*100)+'%"></i></div><small>'+p+' / '+q.n+'  ·  🪙 '+c[4]+'  ·  XP 40</small></div>'+(cl?'<span class="chd">✔</span>':ok?'<button class="b g" onclick="G.claim('+i+')">'+t('claim')+'</button>':'<span class="chd">…</span>')+'</div>'}).join('')}
 /* ---- 3-D character preview renderer (shared by lobby / characters / arsenal) ---- */
 let FR=null,FS_=null,FC_=null,FW=0,FH=0;const LC={m:null,key:'',rot:0,tm:0,t:0,iv:null,drag:0,dx:0,off:0};
 function figInit(){if(FR)return;FR=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});FR.setClearColor(0,0);FS_=new THREE.Scene();
@@ -3074,7 +3155,8 @@ function squadInit(){SQ.length=0;SQHOLD=null;const q=$('sqd'),ar=S.lang=='ar',n=
  for(let k=0;k<n;k++)SQ.push({e:null,rt:0});
  if(n){const q0=$('sqd');if(q0)q0.style.display='flex'}}
 function sqTeleport(e,k){const sp=sqSpot(k);e.x=sp.x;e.z=sp.z;e.hx=sp.x;e.hz=sp.z;e.stk=0;e.tg=null;e.al=null;e.lw=null;e.y=0;e.m.position.set(e.x,0,e.z);fx(new V(e.x,.6,e.z),5,3,2.2,.14,.5)}
-function squadUpd(dt){if(!SQ.length||state!='play')return;const hide=P.para||P.veh,ar=S.lang=='ar';
+function squadUpd(dt){if(!SQ.length||state!='play')return;const hide=P.para,ar=S.lang=='ar';
+ const danger=P.hp<P.mh*.45||(tm-(P.dmgT||-9)<3);
  if(SQHOLD&&(hide||Math.hypot(P.x-SQHOLD.x,P.z-SQHOLD.z)>75)){SQHOLD=null;$('bQ')&&$('bQ').classList.remove('on')}
  for(let k=0;k<SQ.length;k++){const s=SQ[k];let e=s.e;
   /* v53: a fallen teammate stays down - no respawn, and the match loses one player */
@@ -3084,12 +3166,28 @@ function squadUpd(dt){if(!SQ.length||state!='play')return;const hide=P.para||P.v
   if(hide){e.sqh=1;e.m.visible=false;e.x=P.x;e.z=P.z;e.hx=P.x;e.hz=P.z;e.tg=null;e.al=null;e.spd=0;continue}
   if(e.sqh){e.sqh=0;e.m.visible=true;sqTeleport(e,k);e.inv=1;continue}
   const d=Math.hypot(e.x-P.x,e.z-P.z);
-  if(!SQHOLD&&(d>30||(d>13&&(e.stk||0)>2.2)||(P.y>3&&d>16)||inWater(e.x,e.z,.3))||(SQHOLD&&inWater(e.x,e.z,.3))){if(tm-(e.tpT||0)>2){e.tpT=tm;sqTeleport(e,k)}}
+  /* v55: a teammate is his own player - no trailing, no teleporting to the player. Only a lost one
+     (deep water / far off the map) is put back on solid ground. */
+  if(inWater(e.x,e.z,.3)||d>190){if(tm-(e.tpT||0)>3){e.tpT=tm;sqTeleport(e,k)}}
+  /* v55: the player in danger pulls every teammate within 95 m to his side */
+  e.guard=(danger&&d<95)?tm+7:(e.guard||0);
+  /* v55: they only climb onto the player's vehicle when they are within 1 m of it and it is not racing */
+  if(hide&&e.ride)sqUnboard(e);
+  if(!hide&&P.veh&&!e.ride&&!e.tg&&Math.abs(P.veh.sp||0)<2&&Math.hypot(e.x-P.veh.x,e.z-P.veh.z)<1.0)sqBoard(e,P.veh);
+  if(e.ride&&(!P.veh||P.veh.hp<=0||e.tg))sqUnboard(e);
   e.inv=Math.max(0,(e.inv||0)-dt);e.m.visible=true;sqLoot(e,k,s,dt,ar);
   if(e.hp<e.mhp&&(tm-(e.dmT||-9))>6)e.hp=Math.min(e.mhp,e.hp+e.mhp*.012*dt);}
  if((SQ.upT||0)<=tm){SQ.upT=tm+.2;for(let k=0;k<SQ.length;k++){const s=SQ[k],el=$('sq'+k);if(!el)continue;const e=s.e,f=el.firstChild,fi=RES.url['fc'+(s.ci||0)];
    if(fi&&f._u!==fi){f._u=fi;f.innerHTML='<img src="'+fi+'" alt="">'}
    el.classList.toggle('dn',!e);el.children[2].firstChild.style.width=(e?clamp(e.hp/e.mhp,0,1)*100:0)+'%';el.lastChild.textContent=e?'✚'+s.kits+((e.ar||0)>1?' 🛡':''):'';el.classList.toggle('lo',!!e&&e.hp<e.mhp*.35)}}}
+
+function sqBoard(e,v){if(e.ride||!e.m||!v||!v.b)return;e.ride=v;e.tg=null;e.al=null;e.gh=1;e.kits=e.kits||2;
+ try{v.b.add(e.m);e.m.position.set(0,1.05,.55);e.m.rotation.set(0,0,0);e.m.visible=true}catch(_){e.ride=null}
+ toast(S.lang=='ar'?'🪖 '+SQN[e.sk||0][0]+' ركب معك':'🪖 '+SQN[e.sk||0][1]+' is riding with you')}
+function sqUnboard(e){const v=e.ride;if(!v)return;e.ride=null;
+ try{world.add(e.m)}catch(_){}
+ const rx=Math.cos(v.yaw),rz=-Math.sin(v.yaw);e.x=v.x+rx*2.2;e.z=v.z+rz*2.2;e.y=v.y||0;e.inv=1.2;
+ if(e.m){e.m.position.set(e.x,e.y,e.z);e.m.rotation.set(0,e.face||0,0)}}
 let sqU=0;
 
 /* ---- squad members use medkits (carried or picked up), armour and weapons lying around, and heal themselves ---- */
@@ -3169,7 +3267,7 @@ function gov(d){gv.a+=d;gv.n++;if(gv.a<1)return;const f=gv.n/gv.a;gv.a=gv.n=0;mu
  /* v31: graphics quality never drops automatically during a match - the player's choice stays */
  if(f<31)gv.lo=(gv.lo||0)+1;else gv.lo=0;if(f>50)gv.hi=(gv.hi||0)+1;else gv.hi=0}
 /* ===== v32 · المرحلة 0: عداد أداء HUD يُحدَّث كل 1000ms (لا يمس الرسم) ===== */
-const BUILD='v54',plog=[],PV2=new THREE.Vector2(),PH={el:null,txt:null,f:0,t:0,dts:[],on:1};
+const BUILD='v55',plog=[],PV2=new THREE.Vector2(),PH={el:null,txt:null,f:0,t:0,dts:[],on:0};
 function perfHud(rdt){
  if(!PH.on)return;
  PH.f++;PH.t+=rdt;PH.dts.push(Math.min(rdt,1));if(PH.dts.length>240)PH.dts.shift();if(PH.t<1)return;
@@ -3587,7 +3685,7 @@ try{(function(){var n=document.getElementById('vbn'),r=document.getElementById('
 setInterval(()=>{const o=document.querySelector('.scr.on');if(o&&o.id=='wheel')wUpd()},1000);
 /* v41: one wrapper so the forced-landscape rotation carries every fixed HUD layer with it */
 try{const _v=document.createElement('div');_v.id='view';const _b=document.body;while(_b.firstChild)_v.appendChild(_b.firstChild);_b.appendChild(_v)}catch(_){}
-window.__IF={perfHud,plogTxt,VER:BUILD,summonDrop,get DROPS(){return DROPCALL},get SQUADN(){return SQUADN},get PERFD(){return PERFINFO},get PLOG(){return plog},HUD:hudOn,hurt,interact,update,vehDmg,efire,human,anim,smokeAt,get APT(){return APT},get W(){return W},get APTD(){return APTD},get ST(){return state},get SMC(){return SMC},get PK(){return PK},get DB(){return DB},get HIDES(){return HIDES},get TOWERS(){return TOWERS},get LBX(){return LBX},get SQHOLD(){return SQHOLD},get CMB(){return CMB},get DUCK(){return DUCK},get LPFn(){return LPF},MUS,squadCmd,hitDir,dnum,kfAdd,rushCheck,get RUSH(){return P.rush},use4k,RESx:RES,VIL,villaUpd,mkSprVeh,sqLoot,sqTake,findT,facOf,get FACC(){return FACC},SQ,SPU,SC,sprAdd,sprFlush,squadUpd,tree,rock,decorate,villas,parkedCars,boatsDecor,camp,furnish,SPMESH:()=>SPMESH,paradeTick,addPK,CHS,SK,pkSprite,GPN,gunPing,applySky,get SKYo(){return SKY},dropSpot,assistPull,get ATG(){return P.atg},hFloor,get PM(){return P.mesh},aimNear,mkHorse,aliveE,objMet,fireR,get ZMS(){return ZMS},get HOLES(){return HOLES},get CVS(){return CVS},get GSP(){return GSP},get UG(){return UG},get HOUSES2(){return HOUSES},CAVES,MESAS,cvFloor,groundH,vehGround,get HILLS(){return HILLS},get PERF(){return PERFINFO},get MOLO(){return{MOLP,FIRES,WRECK,WSMK}},vehStep,throwMolotov,igniteFire,get FPS(){return Math.round(gv.n/Math.max(.001,gv.a))},doorsUpd,get ZNn(){return ZN},get MI(){return MI},chk,dmgE,spawnE,ZO,RSX,zoneUpd,zoneInit,showResults,lobby,get PP(){return PP},setPPF(v){PPF=v;ppSize()},get ML(){return ML},get SAFE(){return SAFE},setFB(v){FB=v},safeStep,mergeStatic,get RS(){return RS},R,get CHM(){return CHM},get CAM(){return cam},get TPS(){return tps},setTps(v){tps=v},get CO(){return CO},get HOUSES(){return HOUSES},openChute,get CAMY(){return CAMY},boxesAlong,los,collide,isFS,snd,BUF,swap,callDrop,garrison,aimAssist,get DQ(){return DQ},get LKT(){return LKT},get dscN(){return dscN},get CAM(){return cam},get SC(){return sc},P,I,S,RES,get VEH(){return VEH},get ES(){return ES},get AD(){return AD},inWater,inWaterBoat,startPara,enterVeh,nearVeh,exitVeh,respawnP,get WR(){return WR},get BRDG(){return BRDG},get BLAD(){return BLAD}};$('mm').addEventListener('pointerdown',e=>{if(edit)return;e.preventDefault();e.stopPropagation();ainit();G.openMap()});R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();try{save()}catch(_){}},false);R.domElement.addEventListener('webglcontextrestored',()=>{location.reload()},false);const bootGo=()=>{if(state=='splash'){try{buildWorld(S.map);if(SAFE>=2)convAll(SAFE>=3?'basic':'lambert')}catch(e){console.error(e)}state='menu';show('menu');tapGate()}};const bootReady=Promise.race([RES.init(),new Promise(r=>setTimeout(r,12000))]).catch(()=>{});
+window.__IF={vaultWin,fieldWheelTick,spinFieldWheel,get FW(){return FWHEEL},perfHud,plogTxt,VER:BUILD,summonDrop,get DROPS(){return DROPCALL},get SQUADN(){return SQUADN},get PERFD(){return PERFINFO},get PLOG(){return plog},HUD:hudOn,hurt,interact,update,vehDmg,efire,human,anim,smokeAt,get APT(){return APT},get W(){return W},get APTD(){return APTD},get ST(){return state},get SMC(){return SMC},get PK(){return PK},get DB(){return DB},get HIDES(){return HIDES},get TOWERS(){return TOWERS},get LBX(){return LBX},get SQHOLD(){return SQHOLD},get CMB(){return CMB},get DUCK(){return DUCK},get LPFn(){return LPF},MUS,squadCmd,hitDir,dnum,kfAdd,rushCheck,get RUSH(){return P.rush},use4k,RESx:RES,VIL,villaUpd,mkSprVeh,sqLoot,sqTake,findT,facOf,get FACC(){return FACC},SQ,SPU,SC,sprAdd,sprFlush,squadUpd,tree,rock,decorate,villas,parkedCars,boatsDecor,camp,furnish,SPMESH:()=>SPMESH,paradeTick,addPK,CHS,SK,pkSprite,GPN,gunPing,applySky,get SKYo(){return SKY},dropSpot,assistPull,get ATG(){return P.atg},hFloor,get PM(){return P.mesh},aimNear,mkHorse,aliveE,objMet,fireR,get ZMS(){return ZMS},get HOLES(){return HOLES},get CVS(){return CVS},get GSP(){return GSP},get UG(){return UG},get HOUSES2(){return HOUSES},CAVES,MESAS,cvFloor,groundH,vehGround,get HILLS(){return HILLS},get PERF(){return PERFINFO},get MOLO(){return{MOLP,FIRES,WRECK,WSMK}},vehStep,throwMolotov,igniteFire,get FPS(){return Math.round(gv.n/Math.max(.001,gv.a))},doorsUpd,get ZNn(){return ZN},get MI(){return MI},chk,dmgE,spawnE,ZO,RSX,zoneUpd,zoneInit,showResults,lobby,get PP(){return PP},setPPF(v){PPF=v;ppSize()},get ML(){return ML},get SAFE(){return SAFE},setFB(v){FB=v},safeStep,mergeStatic,get RS(){return RS},R,get CHM(){return CHM},get CAM(){return cam},get TPS(){return tps},setTps(v){tps=v},get CO(){return CO},get HOUSES(){return HOUSES},openChute,get CAMY(){return CAMY},boxesAlong,los,collide,isFS,snd,BUF,swap,callDrop,garrison,aimAssist,get DQ(){return DQ},get LKT(){return LKT},get dscN(){return dscN},get CAM(){return cam},get SC(){return sc},P,I,S,RES,get VEH(){return VEH},get ES(){return ES},get AD(){return AD},inWater,inWaterBoat,startPara,enterVeh,nearVeh,exitVeh,respawnP,get WR(){return WR},get BRDG(){return BRDG},get BLAD(){return BLAD}};$('mm').addEventListener('pointerdown',e=>{if(edit)return;e.preventDefault();e.stopPropagation();ainit();G.openMap()});R.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();try{save()}catch(_){}},false);R.domElement.addEventListener('webglcontextrestored',()=>{location.reload()},false);const bootGo=()=>{if(state=='splash'){try{buildWorld(S.map);if(SAFE>=2)convAll(SAFE>=3?'basic':'lambert')}catch(e){console.error(e)}state='menu';show('menu');tapGate()}};const bootReady=Promise.race([RES.init(),new Promise(r=>setTimeout(r,12000))]).catch(()=>{});
 const bootRes=(window.S2D&&S2D.load)?(S2D.setQuality(S.q),Promise.race([S2D.load('sprites.json?v=25'),new Promise(r=>setTimeout(r,9000))]).catch(e=>{S2D.ok=0;console.warn('sprite pack failed',e)})):Promise.resolve();
 Promise.all([bootReady,bootRes]).then(bootGo).catch(bootGo);
 

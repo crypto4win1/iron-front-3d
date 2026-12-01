@@ -1,11 +1,11 @@
 {
-  "build": "v54",
-  "code": 54,
+  "build": "v55",
+  "code": 55,
   "date": "2026-12-01",
   "page": "https://iron-front-3d-enhanced-mobile-xr7ugm.freebuff.site",
   "apk": "https://github.com/crypto4win1/iron-front-3d/releases/latest/download/IronFront3D.apk",
   "notes": {
-    "ar": "نسخة v54: لوبي 3D احترافي — منصة هولوغرام دوّارة تحت الشخصية وحلقات ضوئية وبلورات مدارية، لافتات الشخصيات والأسلحة والمتجر بعمق 3D وحركة مستمرة، بطاقات SOLO/DUO/SQUAD مائلة مع أيقونات SVG متحركة وزر «ابدأ المباراة» بلمعة معدنية. ركوب المركبات صار بزر الركوب فقط (اليد لا تُركب)، وكل الهضاب خضراء.",
-    "en": "v54: a proper 3-D lobby - a rotating hologram pad with light rings and orbiting shards under your fighter, depth-tilted animated character/shop tiles, tilting SOLO/DUO/SQUAD cards with animated SVG icons and a chrome-swept start button. Vehicles are boarded with the ride button only (the hand no longer does), and every plateau is green."
+    "ar": "نسخة v55: زر القفز يعبر بك نوافذ المنازل دخولًا وخروجًا، والجسر صار حائطًا حقيقيًا فلا تدخل فيه، وأُخفيت نافذة الأداء الزرقاء عند بدء اللعب (تظهر فقط بطلبها). عجلة حظ ميدانية جديدة من تصميمنا تظهر حيث تهبط: دوّرها بيدك لتأخذ إسعافًا أو درعًا أو سلاحًا أو عملات أو استدعاء دروب. التحديات صارت 11 نوعًا وتُعرض 4 يوميًا. الفريق لم يعد يتبعك: كل رفيق يقاتل ويجمع الغنائم في منطقته وحده، ولا يهرع إليك إلا عند الخطر ليحميك، ولا يركب مركبتك إلا إذا كان على بعد متر واحد منها، وإن ابتعدت بالمركبة يبقى في مكانه يقاتل.",
+    "en": "v55: the jump button now vaults you through house windows in and out, the bridge ramp is a real wall so you can no longer clip into the deck, and the blue performance overlay no longer opens on start (on demand only). A new field lucky wheel of our own design appears where you land - spin it by hand for a medkit, armour, a weapon, coins or a call-drop beacon. Challenges now have 11 kinds and 4 are shown daily. Teammates no longer trail you: each one fights and loots his own ground alone, rushes to protect you only when you are in danger, boards your vehicle only from one metre away, and keeps fighting in place if you drive off."
   }
 }
