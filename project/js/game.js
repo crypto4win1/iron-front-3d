@@ -2074,7 +2074,9 @@ function wheelFaceTex(){
  const tex=new THREE.CanvasTexture(c);tex.minFilter=THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;tex.generateMipmaps=false;tex.needsUpdate=true;return TEX.fw=tex}
 function mkFieldWheel(x,z){
  const g=new THREE.Group(),dr=new THREE.Group();
- const face=new THREE.Mesh(new THREE.CircleGeometry(2.1,64),new THREE.MeshBasicMaterial({map:wheelFaceTex(),transparent:true}));face.position.z=.16;dr.add(face);
+ const faceMat=new THREE.MeshBasicMaterial({map:wheelFaceTex(),transparent:true});
+ const face=new THREE.Mesh(new THREE.CircleGeometry(2.1,64),faceMat);face.position.z=.16;dr.add(face);
+ const face2=new THREE.Mesh(new THREE.CircleGeometry(2.1,64),faceMat);face2.rotation.y=Math.PI;face2.position.z=-.18;dr.add(face2);   /* v60: readable from both sides */
  const back=new THREE.Mesh(new THREE.CylinderGeometry(2.12,2.12,.26,40),MM(0x0a1420));back.rotation.x=Math.PI/2;back.position.z=-.02;dr.add(back);
  const ring=new THREE.Mesh(new THREE.TorusGeometry(2.16,.10,10,48),MB(0xffd54a));ring.position.z=.2;dr.add(ring);
  const ring2=new THREE.Mesh(new THREE.TorusGeometry(2.33,.055,8,48),MB(0xfff0b0));ring2.position.z=.18;dr.add(ring2);
@@ -2092,7 +2094,6 @@ function mkFieldWheel(x,z){
  /* additive glow disc + soft beam so it is visible from far away */
  const glowM=new THREE.MeshBasicMaterial({color:0xffd54a,transparent:true,opacity:.17,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
  const gl=new THREE.Mesh(new THREE.CircleGeometry(3.4,40),glowM);gl.rotation.x=-Math.PI/2;gl.position.y=.36;g.add(gl);
- const beam=new THREE.Mesh(new THREE.ConeGeometry(1.7,5.6,24,1,true),new THREE.MeshBasicMaterial({color:0xffd54a,transparent:true,opacity:.07,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));beam.position.y=3.1;g.add(beam);
  const lb=lootLabel(S.lang=='ar'?'🎡 عجلة الحظ':'🎡 IF LUCKY','#ffd54a');lb.position.set(0,5.85,0);lb.scale.set(3.9,.9,1);g.add(lb);
  g.position.set(x,0,z);g.rotation.y=rnd(0,6.283);world.add(g);
  return{x,z,m:g,dr,glow:glowM,gem,rot0:0,spin:0,dur:0,t:0,res:null,used:0}}
@@ -2125,6 +2126,8 @@ function fieldWheelTick(dt){
   const clear=(qx,qz)=>{if(!free(qx,qz)||inWater(qx,qz,1))return 0;for(const c of near(qx,qz)){if(c.h>1.8&&!c.off&&Math.abs(qx-c.x)<c.w/2+2.4&&Math.abs(qz-c.z)<c.d/2+2.4)return 0}return 1};
   if(!clear(x,z)){const q=rpos(clamp(P.x,-MAX_COORD+20,MAX_COORD-20),clamp(P.z,-MAX_COORD+20,CZ-60),6,18);x=q.x;z=q.z}
   FWHEEL=mkFieldWheel(x,z);return}
+ /* v60: the wheel turns to face the player so its prizes are always readable */
+ {const ddx=P.x-FWHEEL.x,ddz=P.z-FWHEEL.z;if(ddx*ddx+ddz*ddz<1600){let da=Math.atan2(ddx,ddz)-FWHEEL.m.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));FWHEEL.m.rotation.y+=da*Math.min(1,dt*2.2)}}
  if(FWHEEL.glow)FWHEEL.glow.opacity=.14+.055*Math.sin(tm*2.6);
  if(FWHEEL.gem)FWHEEL.gem.scale.setScalar(.15+.04*Math.sin(tm*4.2));
  if(Math.hypot(FWHEEL.x-P.x,FWHEEL.z-P.z)<8&&tm>FWHINT){FWHINT=tm+30;
@@ -3384,7 +3387,7 @@ function gov(d){gv.a+=d;gv.n++;if(gv.a<1)return;const f=gv.n/gv.a;gv.a=gv.n=0;mu
  /* v31: graphics quality never drops automatically during a match - the player's choice stays */
  if(f<31)gv.lo=(gv.lo||0)+1;else gv.lo=0;if(f>50)gv.hi=(gv.hi||0)+1;else gv.hi=0}
 /* ===== v32 · المرحلة 0: عداد أداء HUD يُحدَّث كل 1000ms (لا يمس الرسم) ===== */
-const BUILD='v59',plog=[],PV2=new THREE.Vector2(),PH={el:null,txt:null,f:0,t:0,dts:[],on:0};
+const BUILD='v60',plog=[],PV2=new THREE.Vector2(),PH={el:null,txt:null,f:0,t:0,dts:[],on:0};
 function perfHud(rdt){
  if(!PH.on)return;
  PH.f++;PH.t+=rdt;PH.dts.push(Math.min(rdt,1));if(PH.dts.length>240)PH.dts.shift();if(PH.t<1)return;

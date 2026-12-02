@@ -1,11 +1,11 @@
 {
-  "build": "v59",
-  "code": 59,
+  "build": "v60",
+  "code": 60,
   "date": "2026-12-02",
   "page": "https://iron-front-3d-enhanced-mobile-xr7ugm.freebuff.site",
   "apk": "https://github.com/crypto4win1/iron-front-3d/releases/latest/download/IronFront3D.apk",
   "notes": {
-    "ar": "نسخة v59: إصلاح رابط APK المباشر، الفريق لا يتبع اللاعب بل يقاتل مثل البوتات حتى سقوطه فيسرعون لإنقاذه، أسماء الفريق الخضراء فوق الرؤوس، نقاط خضراء دائمة لأفراد الفريق في الخريطة، لا شفاء تلقائي للفريق (الصحة من لوت الصحة فقط)، السيارات تسير فوق الهضاب، البوت يترك السيارة قبل انفجارها وتُسقط صندوق لوت، عجلة حظ IF LUCKY جديدة كلياً بتصميم احترافي، سماء بانورامية كاملة 2K بلا تقطعات، اختبار لعب محلي شامل وإصلاحات.",
-    "en": "v59: fixed the direct APK link, squadmates no longer follow the player (they fight like bots and sprint to revive him only when he is down), green squad name plates, always-visible green squad dots on the map, no automatic squad healing (medkits only), cars drive over plateaus, bot bails out before its car explodes and the wreck still drops loot, brand-new professional IF LUCKY wheel, complete seamless 2K panoramic sky, full local-play test and fixes."
+    "ar": "نسخة v60 (تكملة v59): عجلة الحظ IF LUCKY تدور لتواجه اللاعب وتظهر من الوجهين، وتُوضع دائماً داخل الخريطة وبعيداً عن المباني. الفريق لا يتبع اللاعب بل يقاتل مثل البوتات حتى سقوطه، أسماء خضراء فوق الرؤوس، نقاط خضراء دائمة في الخريطة، لا شفاء تلقائي (لوت الصحة فقط)، السيارات فوق الهضاب، البوت يترك السيارة قبل انفجارها مع صندوق لوت، سماء بانورامية 2K بلا تقطعات، وإصلاح رابط تحميل APK المباشر.",
+    "en": "v60 (builds on v59): the IF LUCKY wheel turns to face the player and reads from both sides, and always spawns inside the map away from buildings. Squadmates fight independently and only rush to a downed player, green name plates, permanent green map dots, no auto-heal (medkits only), cars drive over plateaus, bots bail out before a car explodes and still leave loot, a seamless 2K panoramic sky, and the direct APK download link fixed."
   }
 }
