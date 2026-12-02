@@ -1,11 +1,11 @@
 {
-  "build": "v60",
-  "code": 60,
+  "build": "v61",
+  "code": 61,
   "date": "2026-12-02",
   "page": "https://iron-front-3d-enhanced-mobile-xr7ugm.freebuff.site",
   "apk": "https://github.com/crypto4win1/iron-front-3d/releases/latest/download/IronFront3D.apk",
   "notes": {
-    "ar": "نسخة v60 (تكملة v59): عجلة الحظ IF LUCKY تدور لتواجه اللاعب وتظهر من الوجهين، وتُوضع دائماً داخل الخريطة وبعيداً عن المباني. الفريق لا يتبع اللاعب بل يقاتل مثل البوتات حتى سقوطه، أسماء خضراء فوق الرؤوس، نقاط خضراء دائمة في الخريطة، لا شفاء تلقائي (لوت الصحة فقط)، السيارات فوق الهضاب، البوت يترك السيارة قبل انفجارها مع صندوق لوت، سماء بانورامية 2K بلا تقطعات، وإصلاح رابط تحميل APK المباشر.",
-    "en": "v60 (builds on v59): the IF LUCKY wheel turns to face the player and reads from both sides, and always spawns inside the map away from buildings. Squadmates fight independently and only rush to a downed player, green name plates, permanent green map dots, no auto-heal (medkits only), cars drive over plateaus, bots bail out before a car explodes and still leave loot, a seamless 2K panoramic sky, and the direct APK download link fixed."
+    "ar": "نسخة v61: عجلة الحظ أصبحت دائرية تماماً وتواجه الكاميرا دائماً، والوجه الخلفي بصورته المعكوسة فلا يظهر أي نص أو أيقونة مقلوبة من أي اتجاه. الفريق لا يتبع اللاعب ولا يُنقل إليه أبداً (يزيله فقط من الماء إلى أرض جافة قريبة من مكانه)، ولا يركب سيارته تلقائياً. سلوك الدراجات والسيارات فوق الهضاب مُصحّح (سطح الهضبة يطابق مجسمها وتتمايل المركبة مع الميل). الدروبات أربعة فقط في المباراة وموزعة على وقتها. سلاسة أعلى: دقة رسم تتكيف تلقائياً مع الهاتف واهتزاز شاشة أهدأ وأخف.",
+    "en": "v61: the lucky wheel is perfectly circular and always faces the camera, with mirrored artwork on the back so no text or icon is ever reversed from any side. Squadmates never follow or teleport to the player (they are only moved out of deep water to dry ground next to themselves) and never auto-board the player's vehicle. Bikes and cars now ride plateau slopes correctly (the plateau surface matches its mesh and the vehicle tilts with the slope). Exactly four drops per match, spread across the match. Smoother play: render resolution adapts to the phone automatically and screen shake is calmer."
   }
 }

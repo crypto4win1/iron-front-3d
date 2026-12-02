@@ -579,7 +579,7 @@ let AMBP=[];
 function mkAmbPlanes(){AMBP=[]}
 function ambAir(dt){}
 function buildWorld(mi_){
- closeBox();world.clear();EMAT=null;MTG.forEach(g=>g.dispose());MTG.length=0;CO=[];PK=[];BR=[];APTD=[];APT=[];ES=[];TOWERS=[];HOUSES=[];HIDES=[];DB=[];MOVECARS=[];GR=[];PGR=[];BD=[];VEH=[];WR=[];NW=[];BRDG.length=0;BLAD.length=0;GRD=null;CHM=null;WRECK.length=0;WSMK.length=0;MOLP.length=0;FIRES.length=0;FEAT=[];sprReset();if(DQ&&DQ.po)propOff(DQ.po);DQ=null;AD=null;ADT=rnd(10,16);if(mi_>=3){buildWarehouse();return}
+ closeBox();world.clear();EMAT=null;MTG.forEach(g=>g.dispose());MTG.length=0;CO=[];PK=[];BR=[];APTD=[];APT=[];ES=[];TOWERS=[];HOUSES=[];HIDES=[];DB=[];MOVECARS=[];GR=[];PGR=[];BD=[];VEH=[];WR=[];NW=[];BRDG.length=0;BLAD.length=0;GRD=null;CHM=null;WRECK.length=0;WSMK.length=0;MOLP.length=0;FIRES.length=0;FEAT=[];sprReset();if(DQ&&DQ.po)propOff(DQ.po);DQ=null;AD=null;ADT=rnd(55,80);if(mi_>=3){buildWarehouse();return}   /* v61: the first auto drop is spread into the match, not handed out in the opening seconds */
  const m=MP[mi_],B=MAX_COORD,SZ=B*2+300,qs=[.75,1.15,1.7][S.q], bp=[.34,.5,.64][S.q],FORS=[[-310,-120,40,34],[320,100,36,28],[-80,-320,40,30],[200,-300,34,26],[-250,160,36,26],[-480,-60,50,38],[450,-20,50,38],[-340,-520,50,34],[330,-500,45,32],[-30,-380,40,30],[100,380,45,32],[-400,160,40,30],[400,-190,40,28],[-760,-640,60,42],[780,-520,64,44],[-900,160,60,46],[900,320,58,40],[-620,540,56,38],[620,-900,58,40],[1040,-700,56,36],[-1040,700,54,36]];
  sc.background=new THREE.Color(m.sky);sc.fog=null;
  caveHoles();
@@ -740,8 +740,9 @@ function bridgeH(x,z){for(let i=0;i<BRDG.length;i++){const b=BRDG[i],hl=b.ns?7.5
  return 0}
 /* v52: cave stair ramps are real standable ground - bots no longer sink into the steps */
 function stairH(x,z){for(let i=0;i<CAVES.length;i++){const c=CAVES[i],dx=Math.abs(x-c[0]);if(dx<30||dx>52||Math.abs(z-c[1])>10)continue;return -6*clamp((52-dx)/22,0,1)}return -99}
-/* v52: walkable mesa profile that matches the sloped rock mesh */
-function mesaH(x,z){let h=0;for(let i=0;i<MESAS.length;i++){const q=MESAS[i],hw=q[2]/2,hd=q[3]/2,pad=Math.max(hw,hd)*.55,dx=Math.abs(x-q[0]),dz=Math.abs(z-q[1]),u=Math.max(0,dx-hw),v=Math.max(0,dz-hd),d=Math.hypot(u,v);if(d<pad){const t=d/pad;h=Math.max(h,q[4]*(1-t*t))}}return h}
+/* v61: walkable mesa profile now matches the sloped rock mesh exactly - an elliptical cone. The old rectangular
+   quadratic pad made bikes and players float at the corners and sink along the long sides of a plateau. */
+function mesaH(x,z){let h=0;for(let i=0;i<MESAS.length;i++){const q=MESAS[i],hw=Math.max(1,q[2]/2),hd=Math.max(1,q[3]/2);const u=Math.hypot((x-q[0])/hw,(z-q[1])/hd);if(u<=1.55){const t=u<=1?0:(u-1)/.55;h=Math.max(h,q[4]*(1-t))}}return h}
 function groundH(x,z,y){const c=cvFloor(x,z);if(c<0)return Math.max(c,stairH(x,z));const g=Math.max(c,hillH(x,z),mesaH(x,z)),b=bridgeH(x,z);
  /* v38: when you are clearly BELOW a raised deck (swimming, or walking under the bridge) the deck is not your
     floor - it used to snap you up onto the deck the moment you stepped under it. */
@@ -963,8 +964,17 @@ function vehStep(v,ix,iz,dt,drv){
  if(v.sunk)return;
  /* v31: every wheeled vehicle (car, jeep, buggy, bike) sinks in river/sea - none may drive on water */
  if(v.ty!='boat'&&v.ty!='horse'&&inWater(v.x,v.z)&&(Math.abs(v.sp)>.6||v.occ||v.traf||v.bot)){v.sp=0;vehSink(v);return}
- const T_=v.T,sa0=Math.abs(v.sp),hz=v.ty=='horse',bt=!!T_.boat;if(!drv){const ddx=v.x-P.x,ddz=v.z-P.z;v.m.visible=ddx*ddx+ddz*ddz<(hz?12000:48400)}
- if(!bt&&!hz){const gy=vehGround(v.x,v.z,v.y);v.y=(v.y||0)+(gy-(v.y||0))*Math.min(1,dt*14)}
+ const T_=v.T,sa0=Math.abs(v.sp),hz=v.ty=='horse',bt=!!T_.boat; /* v61: scenery vehicles only draw when they are close enough to read. Every bike is a group of ~18 meshes, so
+    keeping all 90 of them alive 220 m away was the single biggest draw-call cost in the frame. */
+ if(!drv){const ddx=v.x-P.x,ddz=v.z-P.z,vR=hz?90:(S.q>=2?165:115);v.m.visible=ddx*ddx+ddz*ddz<vR*vR}
+ if(!bt&&!hz){const gy=vehGround(v.x,v.z,v.y);v.y=(v.y||0)+(gy-(v.y||0))*(1-Math.exp(-dt*14))}
+ /* v61: bikes and cars lean with the ground they are on, so a ride over a plateau slope is smooth instead of
+    the chassis staying flat while the wheels climb. Only driven vehicles sample it (no cost for scenery cars). */
+ if(!bt&&!hz&&(drv||v.bot)){const fa=Math.max(1.4,(T_.R||1.4)*1.6),fs_=Math.sin(v.yaw),fc_=Math.cos(v.yaw),sy=v.y||0;
+  const yF=vehGround(v.x-fs_*fa,v.z-fc_*fa,sy),yB=vehGround(v.x+fs_*fa,v.z+fc_*fa,sy);
+  const yR=vehGround(v.x+fc_*fa*.8,v.z-fs_*fa*.8,sy),yL=vehGround(v.x-fc_*fa*.8,v.z+fs_*fa*.8,sy);
+  const tp=clamp(-Math.atan2(yF-yB,fa*2),-.5,.5),tr=clamp(Math.atan2(yR-yL,fa*1.6),-.4,.4),gk=Math.min(1,dt*9);
+  v.tp=(v.tp||0)+(tp-(v.tp||0))*gk;v.tr=(v.tr||0)+(tr-(v.tr||0))*gk}
  const jreq=drv&&I.jump;if(drv)I.jump=0;
  if(!drv&&v.bot&&!v.bot.dead&&v.bot.veh===v){const b=v.bot;b.vtt=(b.vtt||0)-dt;if(b.vtt<=0){b.vtt=1.8;const roll=Math.random();const mate=roll<.18?(SQ.map(s=>s.e).filter(e=>e&&!e.dead&&!e.down)[0]||null):null;const wantP=roll<.6&&P.hp>0&&!P.para&&!P.veh;const tg=wantP?P:(mate||b.tg||b.sqd||ZO.tg||P);b.vtgt={x:tg.x+rnd(-9,9),z:tg.z+rnd(-9,9)}}const tgt=b.vtgt||{x:ZO.tg.x,z:ZO.tg.z},wY=Math.atan2(-(tgt.x-v.x),-(tgt.z-v.z));let da=wY-v.yaw;da=Math.atan2(Math.sin(da),Math.cos(da));ix=clamp(da*1.45,-1,1);iz=-1;if(v.hp<v.mhp*.3&&Math.random()<dt*1.6){v.lastBot=b;botExit(b);b.al={x:v.x,z:v.z,t:6}}   /* v59: a bot senses the car is about to blow and bails out */else if(Math.hypot(tgt.x-v.x,tgt.z-v.z)<12||v.hp<v.mhp*.22)botExit(b)}
  if(!drv&&!v.bot&&sa0<.03&&v.hp>0){if(hz){if(v.y>.01||v.vy)horseVert(v,dt,false,false);v.m.position.y=v.y;if(v.m.visible)horseIdle(v,dt)}return}
@@ -1004,7 +1014,7 @@ function vehStep(v,ix,iz,dt,drv){
  const ac=clamp((v.sp-v.psp)/Math.max(dt,.001)*.0035,-.07,.07);v.psp=v.sp;v.pt+=(ac-v.pt)*Math.min(1,dt*6);
  {const bob=Math.sin(tm*38+v.x)*.012*clamp(sa/18,0,1),rzT=v.st*clamp(sa/24,0,1)*.075;
   v.sus=(v.sus||0)+(bob-(v.sus||0))*Math.min(1,dt*9);v.rz=(v.rz||0)+(rzT-(v.rz||0))*Math.min(1,dt*7);
-  v.b.rotation.x=v.pt;v.b.rotation.z=-v.rz;v.b.position.y=.10+v.sus}
+  v.b.rotation.x=v.pt+(v.tp||0);v.b.rotation.z=-v.rz+(v.tr||0);v.b.position.y=.10+v.sus}
  if(hz)horseAnim(v,sa,dt,drv);
  if(v.spr)sprFlip(v);
  if(bt){v.b.position.y=.04+Math.sin(tm*2.2+v.x*.2)*.07+Math.sin(tm*3.6+v.z*.3)*.03}
@@ -1202,7 +1212,7 @@ function spawnDrop(x,z,y0){const q={x,z},g=new THREE.Group();
  g.position.set(q.x,y0,q.z);g.userData.nochunk=true;world.add(g);AD={x:q.x,z:q.z,y:y0,m:g,cn,lm,land:0,sm:0};}
 function adUpd(dt){if(state!='play')return;
  dqUpd(dt);
- if(!AD){if(!DQ){ADT-=dt;if(ADT<=0&&!P.para){const q=dropSpot();queueDrop(q.x,q.z,0);ADT=rnd(24,38)}}return}
+ if(!AD){if(!DQ){ADT-=dt;if(ADT<=0&&!P.para){const q=dropSpot();queueDrop(q.x,q.z,0);ADT=rnd(100,150)}}return}   /* v61: four drops per match, spread out - never all at the start */
  if(!AD.land){AD.y-=8*dt;AD.m.position.y=AD.y;AD.m.rotation.z=Math.sin(tm*1.4)*.05;
   if(AD.y<=0){AD.y=0;AD.land=1;AD.m.position.y=0;AD.m.rotation.z=0;AD.m.remove(AD.cn);AD.m.remove(AD.lm);fx(new V(AD.x,.3,AD.z),12,1,4,.4,1.2,-.3);snd('crash',.5);
    /* v42: the supply crate is a LOOT BOX now - it never gives anything by itself; the player has to walk to it
@@ -1211,7 +1221,7 @@ function adUpd(dt){if(state!='play')return;
    AD.m.add(lootLabel(S.lang=='ar'?'📦 صندوق إمداد':'📦 SUPPLY CRATE','#ffd24a'));
    DB.push({x:AD.x,z:AD.z,y:0,m:AD.m,items,sup:1});
    toast(S.lang=='ar'?'📦 صندوق إمداد نزل — افتحه بزر اليد':'📦 Supply crate landed — open it by hand');
-   AD=null;ADT=rnd(24,38);return}}
+   AD=null;ADT=rnd(100,150);return}}
  AD.sm-=dt;if(AD.sm<=0){AD.sm=.1;fx(new V(AD.x,AD.y+1.8,AD.z),1,2,.6,.55,2.8,-1.3)}}
 function ksTick(dt){rushTick(dt);P.swT=Math.max(0,P.swT-dt);KS.t-=dt;if(KS.t<=0)KS.n=0;P.inv=Math.max(0,P.inv-dt);P.hbT-=dt;if(P.hp>0&&P.hp<P.mh*.3&&P.hbT<=0&&state=='play'){P.hbT=1;snd('heart',.9);if((P.bhc=(P.bhc||0)+1)%3==0)snd('breath',.55)}}
 const VIC={jeep:'veh_22',sedan:'veh_14',buggy:'veh_13'};
@@ -2057,8 +2067,8 @@ let FWHEEL=null,FWHINT=0;
 /* v59: “IF LUCKY” — a completely new prize wheel: a painted 14-sector gold-and-navy face on a lit steel frame,
    with a studded rim, a crowned hub and a 3D pointer. The old drum is gone. */
 const FWICON={h:'💚',a:'🛡',w:'🔫',v3:'🦺',g:'💣',m:'🧲',f:'🔥',s:'💨',ds:'📣',bp:'🎒',c:'🪙',r:'✨',x:'💎'};
-function wheelFaceTex(){
- if(TEX.fw)return TEX.fw;const N=FWPRIZE.length,S=1024,R=S*.46,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),cx=S/2,cy=S/2;
+function wheelFaceTex(mirror){
+ const _k=mirror?'fwb':'fw';if(TEX[_k])return TEX[_k];const N=FWPRIZE.length,S=1024,R=S*.46,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),cx=S/2,cy=S/2;
  x.translate(cx,cy);x.beginPath();x.arc(0,0,R+38,0,6.2832);const rimG=x.createLinearGradient(-R,-R,R,R);rimG.addColorStop(0,'#ffe89a');rimG.addColorStop(.35,'#d99a1f');rimG.addColorStop(.6,'#fff2b8');rimG.addColorStop(1,'#a86c08');x.fillStyle=rimG;x.fill();
  const step=6.2832/N;
  for(let i=0;i<N;i++){const a0=-1.5708+i*step,a1=a0+step;x.beginPath();x.moveTo(0,0);x.arc(0,0,R,a0,a1);x.closePath();x.fillStyle=i%2?'#0d2135':'#143450';x.fill();x.strokeStyle='rgba(255,213,74,.85)';x.lineWidth=3;x.stroke();
@@ -2071,32 +2081,34 @@ function wheelFaceTex(){
  x.beginPath();x.arc(0,0,84,0,6.2832);const hg=x.createRadialGradient(-20,-20,8,0,0,84);hg.addColorStop(0,'#fff3bd');hg.addColorStop(1,'#c98a12');x.fillStyle=hg;x.fill();
  x.beginPath();x.arc(0,0,62,0,6.2832);x.fillStyle='#0a1826';x.fill();x.strokeStyle='#ffd54a';x.lineWidth=5;x.stroke();
  x.fillStyle='#ffd54a';x.font='bold 46px Tahoma,Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('IF',0,2);x.font='bold 22px Tahoma,Arial';x.fillText('LUCKY',0,34);
- const tex=new THREE.CanvasTexture(c);tex.minFilter=THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;tex.generateMipmaps=false;tex.needsUpdate=true;return TEX.fw=tex}
+ const tex=new THREE.CanvasTexture(c);tex.minFilter=THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;tex.generateMipmaps=false;
+ /* v61: the back face uses the same artwork mirrored on X, so it never reads reversed from behind */
+ if(mirror){tex.wrapS=THREE.RepeatWrapping;tex.repeat.x=-1;tex.offset.x=1}
+ tex.needsUpdate=true;return TEX[_k]=tex}
 function mkFieldWheel(x,z){
- const g=new THREE.Group(),dr=new THREE.Group();
- const faceMat=new THREE.MeshBasicMaterial({map:wheelFaceTex(),transparent:true});
- const face=new THREE.Mesh(new THREE.CircleGeometry(2.1,64),faceMat);face.position.z=.16;dr.add(face);
- const face2=new THREE.Mesh(new THREE.CircleGeometry(2.1,64),faceMat);face2.rotation.y=Math.PI;face2.position.z=-.18;dr.add(face2);   /* v60: readable from both sides */
+ const g=new THREE.Group(),bill=new THREE.Group(),dr=new THREE.Group();
+ const face=new THREE.Mesh(new THREE.CircleGeometry(2.1,72),new THREE.MeshBasicMaterial({map:wheelFaceTex(false),transparent:true}));face.position.z=.17;dr.add(face);
+ const face2=new THREE.Mesh(new THREE.CircleGeometry(2.1,72),new THREE.MeshBasicMaterial({map:wheelFaceTex(true),transparent:true}));face2.rotation.y=Math.PI;face2.position.z=-.19;dr.add(face2);   /* v61: mirrored artwork on the back - no reversed text */
  const back=new THREE.Mesh(new THREE.CylinderGeometry(2.12,2.12,.26,40),MM(0x0a1420));back.rotation.x=Math.PI/2;back.position.z=-.02;dr.add(back);
  const ring=new THREE.Mesh(new THREE.TorusGeometry(2.16,.10,10,48),MB(0xffd54a));ring.position.z=.2;dr.add(ring);
  const ring2=new THREE.Mesh(new THREE.TorusGeometry(2.33,.055,8,48),MB(0xfff0b0));ring2.position.z=.18;dr.add(ring2);
  for(let i=0;i<4;i++){const a=i/4*6.2832+.3,b=new THREE.Mesh(SPH,MB(0xfff6cf));b.scale.setScalar(.11);b.position.set(Math.cos(a)*2.16,Math.sin(a)*2.16,.24);dr.add(b)}
- dr.position.y=2.7;g.add(dr);
  /* steel A-frame that holds the wheel */
  for(const s of[-1,1]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,3.1,10),MM(0x2c3542));leg.position.set(s*2.0,1.45,0);leg.rotation.z=s*.30;g.add(leg);
   const arm=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.9,8),MM(0x3b4655));arm.rotation.z=Math.PI/2;arm.position.set(s*1.7,2.7,0);g.add(arm)}
  const axle=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.5,12),MM(0xffd54a));axle.rotation.x=Math.PI/2;axle.position.z=.05;dr.add(axle);
+ dr.position.y=2.7;bill.add(dr);g.add(bill);   /* v61: the disc + pointer live in a billboard group */
  const base=new THREE.Mesh(new THREE.CylinderGeometry(1.75,2.0,.34,24),MM(0x141b26));base.position.y=.17;g.add(base);
  const trim=new THREE.Mesh(new THREE.TorusGeometry(1.78,.055,8,40),MB(0xffd54a));trim.rotation.x=Math.PI/2;trim.position.y=.35;g.add(trim);
  /* pointer with a red gem tip */
- const ptr=new THREE.Mesh(new THREE.ConeGeometry(.34,.95,4),MB(0xffd54a));ptr.position.set(0,4.95,.28);ptr.rotation.z=Math.PI;g.add(ptr);
- const gem=new THREE.Mesh(SPH,MB(0xff3b30));gem.scale.setScalar(.17);gem.position.set(0,4.46,.34);g.add(gem);
+ const ptr=new THREE.Mesh(new THREE.ConeGeometry(.34,.95,4),MB(0xffd54a));ptr.position.set(0,4.95,.28);ptr.rotation.z=Math.PI;bill.add(ptr);
+ const gem=new THREE.Mesh(SPH,MB(0xff3b30));gem.scale.setScalar(.17);gem.position.set(0,4.46,.34);bill.add(gem);
  /* additive glow disc + soft beam so it is visible from far away */
  const glowM=new THREE.MeshBasicMaterial({color:0xffd54a,transparent:true,opacity:.17,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
  const gl=new THREE.Mesh(new THREE.CircleGeometry(3.4,40),glowM);gl.rotation.x=-Math.PI/2;gl.position.y=.36;g.add(gl);
  const lb=lootLabel(S.lang=='ar'?'🎡 عجلة الحظ':'🎡 IF LUCKY','#ffd54a');lb.position.set(0,5.85,0);lb.scale.set(3.9,.9,1);g.add(lb);
- g.position.set(x,0,z);g.rotation.y=rnd(0,6.283);world.add(g);
- return{x,z,m:g,dr,glow:glowM,gem,rot0:0,spin:0,dur:0,t:0,res:null,used:0}}
+ g.position.set(x,0,z);world.add(g);
+ return{x,z,m:g,bill,dr,glow:glowM,gem,rot0:0,spin:0,dur:0,t:0,res:null,used:0}}
 function spinFieldWheel(){
  if(!FWHEEL)return false;
  if(FWHEEL.spin>0)return false;
@@ -2126,8 +2138,10 @@ function fieldWheelTick(dt){
   const clear=(qx,qz)=>{if(!free(qx,qz)||inWater(qx,qz,1))return 0;for(const c of near(qx,qz)){if(c.h>1.8&&!c.off&&Math.abs(qx-c.x)<c.w/2+2.4&&Math.abs(qz-c.z)<c.d/2+2.4)return 0}return 1};
   if(!clear(x,z)){const q=rpos(clamp(P.x,-MAX_COORD+20,MAX_COORD-20),clamp(P.z,-MAX_COORD+20,CZ-60),6,18);x=q.x;z=q.z}
   FWHEEL=mkFieldWheel(x,z);return}
- /* v60: the wheel turns to face the player so its prizes are always readable */
- {const ddx=P.x-FWHEEL.x,ddz=P.z-FWHEEL.z;if(ddx*ddx+ddz*ddz<1600){let da=Math.atan2(ddx,ddz)-FWHEEL.m.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));FWHEEL.m.rotation.y+=da*Math.min(1,dt*2.2)}}
+ /* v61: the wheel is a true billboard. It faces the camera square-on every frame, so the spiral is always a
+    perfect circle (never a foreshortened oval) and the prize text is never seen through a mirrored back face. */
+ {const b_=FWHEEL.bill||FWHEEL.m,ddx=cam.position.x-FWHEEL.x,ddz=cam.position.z-FWHEEL.z;
+  if(ddx*ddx+ddz*ddz>1)b_.rotation.y=Math.atan2(ddx,ddz)}
  if(FWHEEL.glow)FWHEEL.glow.opacity=.14+.055*Math.sin(tm*2.6);
  if(FWHEEL.gem)FWHEEL.gem.scale.setScalar(.15+.04*Math.sin(tm*4.2));
  if(Math.hypot(FWHEEL.x-P.x,FWHEEL.z-P.z)<8&&tm>FWHINT){FWHINT=tm+30;
@@ -2333,7 +2347,7 @@ function update(dt){
      straight back to the floor on the first frame, so the ladder never lifted anyone. */
   else if(P.climbTo===null&&P.g&&P.y-fl<.95){P.y=fl;P.vy=0;P.fy0=P.y}
   else P.g=false}
- {const _vc=PERFINFO.dg?performance.now():0;for(const v of VEH.slice())if(v!==P.veh&&!v.traf)vehStep(v,0,0,dt,false);vehCollideAll();if(_vc)PERFINFO.veh+=performance.now()-_vc}
+ {const _vc=PERFINFO.dg?performance.now():0;for(let _vi=VEH.length-1;_vi>=0;_vi--){const v=VEH[_vi];if(v!==P.veh&&!v.traf)vehStep(v,0,0,dt,false)}vehCollideAll();if(_vc)PERFINFO.veh+=performance.now()-_vc}
  fieldWheelTick(dt);S._distT=(S._distT||0)+P.spd*dt;if(S._distT>1){const _dn=Math.floor(S._distT);S._distT-=_dn;dcAdd('dist',_dn)}S._survT=(S._survT||0)+dt;if(S._survT>=1){S._survT=0;dcAdd('surv',1);if(MI.done||state!='play')S._survT=0}bob+=P.spd*dt*1.8;P.cdn-=dt;if(P.winDuck>0)P.winDuck-=dt;if(P.wj>0)P.wj-=dt;P.rec=Math.max(0,P.rec-dt*.25);
  P.grenadeCD=Math.max(0,P.grenadeCD-dt);P.smokeCD=Math.max(0,P.smokeCD-dt);
  if(P.nHold>0){P.nHold+=dt;nadeArc()}
@@ -2376,7 +2390,7 @@ function update(dt){
     for(const v of VEH)if(v!==P.veh&&v.hp>0){const dv=Math.hypot(v.x-g.x,v.z-g.z);if(dv<6)vehDmg(v,120*(1-dv/6))}
     for(const o of ES)if(o.t=='a'&&!o.dead&&Math.hypot(o.x-g.x,o.z-g.z)<5.5)dmgE(o,45,false,null)}}
  for(const f of FX){if(f.l>0){f.l-=dt;if(f.l>0){f.m.position.addScaledVector(f.v,dt);f.v.y-=f.g*dt;const k=f.l/f.l0;f.m.material.opacity=Math.min(1,k*1.7);f.m.scale.setScalar(f.s0*(1+(1-k)*FXG[f.ci]));if(f.ci==1)f.v.multiplyScalar(1-dt*1.6)}else f.m.visible=false}}
- if(BL&&BL.intensity>0)BL.intensity=Math.max(0,BL.intensity-dt*18);shake=Math.max(0,shake-dt*2.6);
+ if(BL&&BL.intensity>0)BL.intensity=Math.max(0,BL.intensity-dt*18);shake=Math.max(0,shake-dt*4.2);
  for(const q of TR)if(q.t>0){q.t-=dt;if(q.t<=0)q.l.visible=false}
  if(P.hp<=0&&!(P.down>0)){if(state=='play'&&(SQUADN|0)>0&&!P.para&&!P.veh){pDown(P.deathCause)}else{S.coins=Math.min(S.coins,P.coin0||0);if(P.lives>1)respawnP();else{P.lives=0;hud();endGame(false);return}}}
  if(P.down>0){P.downT-=dt;I.fire=0;I.aim=0;P.hp=0;P.spd=0;if(P.downT<=0||P.dnHp<=0){P.down=0;P.lives=0;P.hp=0;hud();endGame(false);return}}
@@ -2417,7 +2431,8 @@ function camUp(dt){
  /* v35: a boat under a raised bridge must keep its low camera - the terrain clamp used to shove the
     camera up onto the deck (it read bridgeH as ground) and the boat "hit" the bridge. */
  if(!(P.veh&&P.veh.T&&P.veh.T.boat)){const gy_=groundH(cam.position.x,cam.position.z,cam.position.y)+.3;if(cam.position.y<gy_)cam.position.y=gy_}
- if(shake>0){const sk=shake*shake*.9+shake*.1;cam.rotation.x+=Math.sin(tm*53+1)*sk*.024;cam.rotation.y+=Math.sin(tm*41+2)*sk*.024;cam.position.y+=Math.sin(tm*67)*sk*.03}
+ /* v61: a softer, slower shake - the old fast wobble read as the screen "vibrating" */
+ if(shake>0){const sk=shake*shake*.9+shake*.1;cam.rotation.x+=Math.sin(tm*31+1)*sk*.011;cam.rotation.y+=Math.sin(tm*23+2)*sk*.011;cam.position.y+=Math.sin(tm*37)*sk*.014}
  {const rt=useTPP?0:-I.mx*.012;CROLL+=(rt-CROLL)*(1-Math.exp(-dt*10));cam.rotation.z=CROLL}
  if(I.aim&&scoped){cam.rotation.x+=Math.sin(tm*1.3)*.0016;cam.rotation.y+=Math.cos(tm*1.7)*.0016}
  const tf=inV?75+Math.min(14,Math.abs(P.veh.sp)*.45):I.aim?(useTPP?58:Math.max(9.5,75/zmS)):75+rfp*8+(P.para&&!P.open?18:0);   /* v34: driving keeps one zoom level (no aim-FOV snap) */
@@ -2541,7 +2556,7 @@ function ppSize(){if(!R)return;if(!ppWant()){ppOff();return}
   if(PP.smp!==smp){if(PP.rt)PP.rt.dispose();PP.rt=ppRT(w,h,smp);PP.smp=smp;PP.mat.uniforms.tD.value=PP.rt.texture}
   else if(PP.rt.width!==w||PP.rt.height!==h)PP.rt.setSize(w,h);
   PP.mat.uniforms.px.value.set(1/w,1/h);PP.mat.uniforms.amt.value=big?.72:1.05;document.body.classList.add('pp')}catch(e){console.error(e);PPF=1;ppOff()}}
-function renderFrame(){if(R.shadowMap.enabled){PERFINFO.shT-=dtS;if(PERFINFO.shT<=0){PERFINFO.shT=.22;R.shadowMap.needsUpdate=true}}if(PP&&PP.rt){try{R.setRenderTarget(PP.rt);R.render(sc,cam);R.setRenderTarget(null);R.render(PP.sc,PP.cam);return}catch(e){console.error(e);PPF=1;ppOff()}}R.render(sc,cam)}
+function renderFrame(){if(R.shadowMap.enabled){PERFINFO.shT-=dtS;if(PERFINFO.shT<=0){PERFINFO.shT=RS<.9?.42:.22;R.shadowMap.needsUpdate=true}}   /* v61: when the resolution governor is working, shadows refresh at half the rate too */if(PP&&PP.rt){try{R.setRenderTarget(PP.rt);R.render(sc,cam);R.setRenderTarget(null);R.render(PP.sc,PP.cam);return}catch(e){console.error(e);PPF=1;ppOff()}}R.render(sc,cam)}
 /* ===== v10: battle-royale zone =====  (v29: seven stages, 7:00 opening down to a 2:00 last stage)
    first zone countdown 7:00 after landing; then seven closing stages with shrinking cycle times; radii are different for every level.
    bots flee towards the next safe circle and die (hp drains) if they stay outside the current one. ===== */
@@ -3287,15 +3302,16 @@ function squadUpd(dt){if(!SQ.length||state!='play')return;const hide=P.para,ar=S
   if(hide){e.sqh=1;e.m.visible=false;e.x=P.x;e.z=P.z;e.hx=P.x;e.hz=P.z;e.tg=null;e.al=null;e.spd=0;continue}
   if(e.sqh){e.sqh=0;e.m.visible=true;sqTeleport(e,k);e.inv=1;continue}
   const d=Math.hypot(e.x-P.x,e.z-P.z);
-  /* v55: a teammate is his own player - no trailing, no teleporting to the player. Only a lost one
-     (deep water / far off the map) is put back on solid ground. */
-  if(inWater(e.x,e.z,.3)||d>190){if(tm-(e.tpT||0)>3){e.tpT=tm;sqTeleport(e,k)}}
+  /* v61: a teammate is NEVER warped to the player. If he ends up in deep water he gets out on the nearest dry
+     ground beside HIMSELF; distance from the player alone never pulls him back (that read as "following"). */
+  if(inWater(e.x,e.z,.3)&&tm-(e.tpT||0)>3){e.tpT=tm;
+   let q=null;for(let a=0;a<12;a++){const qq=rpos(e.x,e.z,4,13);if(!inWater(qq.x,qq.z,.6)){q=qq;break}}
+   if(q){e.x=q.x;e.z=q.z;e.y=Math.max(0,groundH(q.x,q.z));e.hx=e.x;e.hz=e.z;e.stk=0;e.m.position.set(e.x,e.y,e.z)}}
   /* v59: teammates never trail the player - they fight and loot like every other player until he goes down */
   if(e.guard)e.guard=0;
-  /* v55: they only climb onto the player's vehicle when they are within 1 m of it and it is not racing */
+  /* v61: no automatic boarding - a teammate rides only if the player downed and was put in the car by the game,
+     so the squad no longer travels glued to the player's vehicle */
   if(hide&&e.ride)sqUnboard(e);
-  if(!hide&&P.veh&&!e.ride&&!e.tg&&Math.abs(P.veh.sp||0)<2&&Math.hypot(e.x-P.veh.x,e.z-P.veh.z)<1.0)sqBoard(e,P.veh);
-  if(e.ride&&(!P.veh||P.veh.hp<=0||e.tg))sqUnboard(e);
   e.inv=Math.max(0,(e.inv||0)-dt);e.m.visible=true;sqLoot(e,k,s,dt,ar);}   /* v59: no automatic healing - a teammate only heals from a medkit he picks up */
  if((SQ.upT||0)<=tm){SQ.upT=tm+.2;for(let k=0;k<SQ.length;k++){const s=SQ[k],el=$('sq'+k);if(!el)continue;const e=s.e,f=el.firstChild,fi=RES.url['fc'+(s.ci||0)];
    if(fi&&f._u!==fi){f._u=fi;f.innerHTML='<img src="'+fi+'" alt="">'}
@@ -3322,7 +3338,6 @@ function sqLoot(e,k,s,dt,ar){
  let best=null,bd=1e9;
  for(const p of PK){const ty=p.ty;if(ty!='h'&&ty!='a'&&ty!='w')continue;
   if(Math.abs((p.y0||0)-(e.y||0))>1.8)continue;
-  const dp=(p.x-P.x)*(p.x-P.x)+(p.z-P.z)*(p.z-P.z);if(dp>1156)continue;
   const d=Math.hypot(p.x-e.x,p.z-e.z);if(d>24||d>=bd)continue;
   const want=ty=='h'?(e.hp<e.mhp*.9||s.kits<3):ty=='a'?(e.ar||0)<80:(s.wp||0)<4;if(!want)continue;
   if(SQ.some((o,j)=>j!==k&&o.e&&o.e.lw===p))continue;
@@ -3384,10 +3399,16 @@ function squadCmd(){if(state!='play'||P.para)return;const ar=S.lang=='ar';
 
 function gov(d){gv.a+=d;gv.n++;if(gv.a<1)return;const f=gv.n/gv.a;gv.a=gv.n=0;musSel();const el=$('fps');if(el)el.textContent=Math.round(f)+' FPS';
  if(state!='play'&&state!='menu')return;
- /* v31: graphics quality never drops automatically during a match - the player's choice stays */
- if(f<31)gv.lo=(gv.lo||0)+1;else gv.lo=0;if(f>50)gv.hi=(gv.hi||0)+1;else gv.hi=0}
+ /* v31: the quality tier itself never drops by itself - the player's choice stays.
+    v61: the render resolution is the one knob that buys smoothness without changing the look of the world, so a
+    heavy scene trades a little sharpness for a steady frame rate. Hysteresis keeps it from oscillating. */
+ if(PERFINFO.soft||SAFE>=2)return;
+ if(f<45)gv.lo=(gv.lo||0)+1;else gv.lo=0;
+ if(f>56)gv.hi=(gv.hi||0)+1;else gv.hi=0;
+ if(gv.lo>=2){gv.lo=0;if(RS>.72){RS=Math.max(.72,RS-.06);setPR();gv.hi=0}}
+ else if(gv.hi>=6){gv.hi=0;if(RS<1){RS=Math.min(1,RS+.04);setPR()}}}
 /* ===== v32 · المرحلة 0: عداد أداء HUD يُحدَّث كل 1000ms (لا يمس الرسم) ===== */
-const BUILD='v60',plog=[],PV2=new THREE.Vector2(),PH={el:null,txt:null,f:0,t:0,dts:[],on:0};
+const BUILD='v61',plog=[],PV2=new THREE.Vector2(),PH={el:null,txt:null,f:0,t:0,dts:[],on:0};
 function perfHud(rdt){
  if(!PH.on)return;
  PH.f++;PH.t+=rdt;PH.dts.push(Math.min(rdt,1));if(PH.dts.length>240)PH.dts.shift();if(PH.t<1)return;
