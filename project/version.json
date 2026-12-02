@@ -1,11 +1,11 @@
 {
-  "build": "v58",
-  "code": 58,
+  "build": "v59",
+  "code": 59,
   "date": "2026-12-02",
   "page": "https://iron-front-3d-enhanced-mobile-xr7ugm.freebuff.site",
   "apk": "https://github.com/crypto4win1/iron-front-3d/releases/latest/download/IronFront3D.apk",
   "notes": {
-    "ar": "نسخة v58: لوبي بمظهر PUBG، 4 دروبات فقط في المباراة، لوت «الدروب» (مسدس إشارة أحمر 📣) يطلق نداء الإمداد، إشعارات وأيقونات أصغر، DPR أخفض وإلغاء ظلال البوتات وتحديث أبعد للذكاء البعيد لسلاسة أكبر، إسقاط وإنقاذ الفريق (30 ثانية)، صندوق غنائم عند انفجار سيارة البوت، بوتات تسوق عشوائيًا نحو اللاعب، منع الدخول تحت الهضاب، تسلق الجدران والصخور والسيارات بزر القفز، عجلة حظ ذهبية جديدة، حياة واحدة وأسباب موت واضحة.",
-    "en": "v58: PUBG-style lobby, only 4 drops per match, THE DROP red flare-pistol loot, smaller notifications/icons, lower DPR + no bot shadows + far-AI throttling, 30s knockdown & revive, loot box from exploding bot cars, bots driving randomly at the player, no walking under hills, wall/rock/car climbing with jump, new golden wheel, one life and clear death causes."
+    "ar": "نسخة v59: إصلاح رابط APK المباشر، الفريق لا يتبع اللاعب بل يقاتل مثل البوتات حتى سقوطه فيسرعون لإنقاذه، أسماء الفريق الخضراء فوق الرؤوس، نقاط خضراء دائمة لأفراد الفريق في الخريطة، لا شفاء تلقائي للفريق (الصحة من لوت الصحة فقط)، السيارات تسير فوق الهضاب، البوت يترك السيارة قبل انفجارها وتُسقط صندوق لوت، عجلة حظ IF LUCKY جديدة كلياً بتصميم احترافي، سماء بانورامية كاملة 2K بلا تقطعات، اختبار لعب محلي شامل وإصلاحات.",
+    "en": "v59: fixed the direct APK link, squadmates no longer follow the player (they fight like bots and sprint to revive him only when he is down), green squad name plates, always-visible green squad dots on the map, no automatic squad healing (medkits only), cars drive over plateaus, bot bails out before its car explodes and the wreck still drops loot, brand-new professional IF LUCKY wheel, complete seamless 2K panoramic sky, full local-play test and fixes."
   }
 }

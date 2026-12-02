@@ -128,6 +128,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "${{ steps.v.outputs.tag }}" "apkmod/${{ steps.v.outputs.file }}" --clobber
 
+      # Keep one permanent, version-independent download URL working for every release:
+      # https://github.com/<owner>/<repo>/releases/latest/download/IronFront3D.apk
+      - name: Publish the stable APK filename
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp "apkmod/${{ steps.v.outputs.file }}" apkmod/IronFront3D.apk
+          gh release upload "${{ steps.v.outputs.tag }}" apkmod/IronFront3D.apk --clobber
+
       - uses: actions/upload-artifact@v4
         with:
           name: apk-${{ steps.v.outputs.tag }}
