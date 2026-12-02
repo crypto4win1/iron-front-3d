@@ -1,0 +1,242 @@
+# IRON FRONT 3D — مواصفات/عناصر/موارد اللعبة (Spec Sheet)
+# الإصدار: v61 (build 61) — تاريخ: 2026-12-02
+# الملف: game_specs.txt
+# ============================================================
+
+## 1. نظرة عامة
+- الاسم (العربي/English): IRON FRONT 3D — Battle Royale / «آيرون فرونت 3D — باتل رويال».
+- النوع: باتل رويال ثلاثية الأبعاد (Battle Royale) على الهاتف (Landscape).
+- اللاعبون: 50 لاعب في 매치 (SOLO/DUO/SQUAD) — "50 PLAYERS · 4 DROPS · FULL MAP".
+- الخريطة: 2400×1600 م تقريبًا (MAX_COORD=1200, CZ=800) = 3.84 كم².
+- المراحل (Stages): 60 مرحلة (LVMAX=60)، بـ 5 أنواع أهداف: kill/intel/surv/br/boss.
+- 4 دروبات (Drops) تلقائية في 매치 (DROPCALL>=4).
+- 60 FPS هدف، قدرات تكيفية (RS 0.72–1.0)، ظلال كل 0.22–0.42 ث.
+- حجم الـAPK: ~10.77 MB. pack/: 485 ملف، 9.1 MB. sprites/: 31 ملف.
+
+## 2. الروابط
+- معاينة حية (session): https://pv-adefd084a8c2-a37l-cba8431d-48d8-45bd-a52a-1e9ebb571b6f.freebuff.site/
+- نشر دائم: https://iron-front-3d-enhanced-mobile-xr7ugm.freebuff.site
+- معاينة النشر: https://iron-front-3d-enhanced-mobile-xr7ugm-preview.freebuff.site
+- APK (latest): https://github.com/crypto4win1/iron-front-3d/releases/latest/download/IronFront3D.apk
+- GitHub: https://github.com/crypto4win1/iron-front-3d (branch main)
+- release v61: https://github.com/crypto4win1/iron-front-3d/releases/tag/v61
+
+## 3. التقنية
+- محرك: Three.js (three.min.js) — WebGLRenderer (antialias على سطح المكتب، powerPreference high-performance، stencil false).
+- لغة: JavaScript (ملف واحد game.js ~3833 سطر) + HTML/CSS.
+- PWA: manifest.webmanifest (standalone, landscape, fullscreen).
+- Service Worker: sw.js (BUILD='v61').
+- أصول: pack/ (485 ملف، 9.1 MB) تُحمَّل عبر fetch. بدون خادم: بديل إجرائي (procedural).
+- صيغ الأصول: JPG/PNG للصور، OGG/MP3 للصوت (إن وجدت).
+- APK: غلاف Expo (WebView) مع GAME_HTML مضمّن.
+- الخادم (LAN MP): server/local.js + js/mp.js (لعب محلي على نفس WiFi).
+- التخزين: localStorage (D object)، حفظ تلقائي.
+- الإدخال: لمس (joystick + أزرار)، لوحة مفاتيح/ماوس (TPS toggle).
+
+## 4. الخرائط والمناطق
+- 3 فصول (chapters) × 20 مرحلة = 60 مرحلة.
+- أنواع مناطق: zc=المدينة (City), zb=القاعدة العسكرية (Military base), zf=الغابة (Forest), zd=الصحراء (Desert), zr=الجسر (Bridge).
+- المسافات: x∈[-1200,1200], z∈[-1200,800].
+- عناصر الخريطة: طرق (ROADX/ROADZ)، مباني (houses/villas)، أشجار/صخور (instanced)، جسور، كهوف (CAVES)، هضاب (MESAS/HILLS)، بحيرات (inWater)، تلال (mtn)، حواجز (boundary).
+- 4 أهداف (Objectives) في 매치: eliminate enemies / collect intel / survive / boss (commander).
+- Battle Royale zone: 7 مراحل إغلاق، countdown 7:00، last stage 2:00.
+
+## 5. أوضاع اللعب
+- SOLO: لاعب واحد.
+- DUO: 2 لاعبين.
+- SQUAD: 4 لاعبين (سكواد).
+- LAN Multiplayer: IFMP.open() (لعب مع صديق على نفس WiFi).
+- Daily reward (🎁)، Weekly challenges (wk)، Achievements (ACH).
+
+## 6. اللاعب (Player)
+- HP (mh)، Armor (ar/vest)، Helmet (helm)، Speed (spd).
+- حالات: fly/para (مظلة)، swim (sw)، crouch/prone، vehicle (veh)، downed (down)، dead.
+- حركات: walk/run/sprint، jump، climb (towers/ladders)، parachute، swimming، vehicle riding.
+- إصابات: hurt, dmgE, hitDir, dmgVFX (dmg, low hp).
+- إسعاف: +40 HP (collectHealthLoot).
+- أسلحة: 2 slots (s0,s1) swapTo.
+- حقيبة: سعة 10/20/30، حد أقصى 2 سلاح.
+- مظلة: openChute, startPara.
+- respawnP, revivePlayer, reviveSquad.
+
+## 7. الأسلحة (GUNS)
+- 11 إدخال (GUNS array): rifles/pistols/shotgun/sniper/plasma + "none" (r=1,v=0).
+- كل entry: {n: [shot sounds], r: recoil, v: volume}.
+- Shot sounds: shot_rifle1..4, shot_pistol1..2, shot_shotgun, shot_sniper, shot_plasma.
+- Gun skins (مظاهر): arsenal UI.
+- Aim/zoom (bA)، crouch (bC).
+
+## 8. العناصر/الغنائم (Items / Loot)
+- h: إسعاف +40 (MEDKIT)
+- m: ذخيرة (AMMO)
+- a: درع +50 (ARMOR)
+- w: سلاح (WEAPON)
+- i: وثائق (INTEL)
+- g: قنابل (GRENADES)
+- f: مولوتوف (MOLOTOV)
+- s: قنبلة دخان (SMOKE)
+- v1/v2/v3: سدرية 1/2/3 (Vest)
+- e1/e2/e3: خوذة 1/2/3 (Helmet)
+- bp: حقيبة (Backpack)
+- ds: الدروب (THE DROP) — استدعاء دروب
+- c: عملات (coins) +250/+600 (عجلة)
+- r: نادر: Vest3 + 300 عملة
+- x: أسطوري: Vest3+Helm3+800+weapon+5 grenades
+
+## 9. المركبات (Vehicles)
+- سيارات: sedan, jeep, buggy (VT configs، VT[ty]).
+- دراجة (bike): BT={max:24,acc:3.6,turn:3.4,hp:120,dm:1.1,ram:8,R:.75,tf:2.2}
+- حصان (horse): HT={max:15,acc:2.4,turn:2.5,hp:160,dm:1.1,ram:11,R:.8,tf:1.8}
+- قارب (boat): BTT={max:17,acc:1.35,turn:2.15,tf:2.6,hp:320,R:1.5,dm:1.15,boat:1}
+- وظائف: mkVeh, mkBike, mkHorse, mkBoat3D, nearVeh, enterVeh, exitVeh, vehStep, vehSink, vehFloor, vehDmg.
+- سطح المركبة standable (vehFloor) للقفز/تسلق.
+- AI bots يستخدمون المركبات (nearBotVeh, botExit).
+
+## 10. الأعداء (Bots / Enemies)
+- ES array (enemies). ZMS, ZN zones.
+- AI: chase/flee, use vehicles, loot, revive squad? 
+- Commander/boss (o_boss).
+- Spawn: spawnE, zoneUpd, zoneInit.
+- Kill counting, headshots (hs).
+
+## 11. الفريق (Squad)
+- squadUpd, sqLoot, sqTake, squadCmd, reviveSquad, revivePlayer.
+- ZMS squad members.
+- لا يتبع اللاعب (v61: إزالة النقل التلقائي، إزالة ركوب سيارة اللاعب، إزالة شرط الغنائم القريبة).
+- نقل من ماء عميق فقط إلى أرض جافة قريبة من مكان الزميل.
+
+## 12. الدروبات (Drops)
+- DROPCALL سقف 4. توقيت: أول دروب rnd(55,80) ث، ثم rnd(100,150) ث (v61).
+- addPK('ds'...) استدعاء دروب.
+- summonDrop, dropSpot, callDrop.
+- 4 دروبات فقط في 매치 (supCrates=4).
+
+## 13. عجلة الحظ (Lucky Wheel / Field Wheel)
+- FWHEEL: billboard يواجه الكاميرا كل إطار (v61).
+- 14 قطاع (FWPRIZE length 14).
+- FWICON: h,a,w,v3,g,m,f,s,ds,bp,c,r,x.
+- جوائز: health, armor, weapon, vest3, grenades, magnet, fire, speed, drop, backpack, coins (250/600), rare (r), legendary (x).
+- نسيج: wheelFaceTex (1024×1024)، rim золотой، 14 sectors، studded rim، crowned hub "IF LUCKY".
+- back face: mirrored artwork (repeat.x=-1) — v61 (يُزال في v62: single face + billboard، حذف التكرار).
+- spin duration 2.6s، 3.4 دورات.
+- ظهور: 11 م ahead of player، clear check (not water/road/buildings).
+- FWHINT: toast كل 30 ث.
+
+## 14. المباني/البيئة
+- houses (bld), villas (sprite houses with real 3D).
+- towers (TOWERS) للصعود/النزول.
+- bridges (BRDG), caves (CAVES), mesas (MESAS), hills (HILLS).
+- warehouses (buildWarehouse), camps (camp), furniture (furnish).
+- groundCover (معطّل: return;).
+- cliffs (cliffAt).
+
+## 15. السلاح (Weapons) — صوت/تأثير
+- fireR, efire, aimAssist, aimNear.
+- Grenades: throwMolotov, igniteFire, MOLP, FIRES, WRECK, WSMK.
+- Smoke, Molotov.
+- Tracers/bullets, collision (collide, los).
+
+## 16. الموارد (Assets)
+- pack/: 485 ملف (9.1 MB) — صور (sprites atlas)، أصوات.
+- sprites/: lobby-bg.jpg + atlas/ + dyn/.
+- sprites.json (4200 bytes).
+- icons/: icon-192/512/maskable.
+- css/style.css.
+- js/three.min.js (لا تُعدَّل).
+- assets2d.js (2D sprites).
+
+## 17. الأداء (Performance)
+- RS governor: 0.72–1.0، هبوط при fps<45، رفع при fps>56، hysteresis.
+- shadow refresh: 0.22s (RS>=0.9) / 0.42s (RS<0.9).
+- mergeStatic: دمج mesh per 50m chunk × material.
+- instanced meshes: trees/rocks/grass (TQ).
+- S.q levels: 0/1/2 (low/med/high).
+- PP (post-processing): MSAA render target + unsharp mask + contrast/vibrance (phones).
+- 30 fps cap optional (S.f30).
+- cam shake calmer (v61).
+- vehicle cull distance: 165m/115m cars, 90m horses.
+
+## 18. UI/HUD
+- Bars: hb (health), ab (armor), xb (xp?), sb (stamina?).
+- Minimap (mm 110×110), ammo (am), crosshair (cr), hit marker (hm), damage flash (dmg), low hp (low).
+- Squad (sqd), kill feed (kf), header (hdr), dnum (damage numbers), rush (rsh), zone (zhud/zout/zov).
+- Inventory bag (bag), loot box (lbox), health button (bH).
+- Pause (pz), edit buttons (edd).
+- Buttons: joy, bO (open), bD, bF (fire), bA (aim), bJ (jump), bR (reload), bW (weapon swap), bI (interact), bBag, bV (TPS), bC (crouch), bG (grenade), bMol, bSm (smoke).
+- Lobby: lb-* screens, maps, chars, arsenal, shop, wheel, chal, set, res, mp.
+
+## 19. الإعدادات (Settings)
+- Quality: low/med/high (S.q).
+- Music/SFX volume (mv, sv).
+- UI size (ui).
+- Language (lang ar/en).
+- Layout (lay) button positions.
+- Weather: auto/clear/rain/fog.
+- Time of day: day/sunset/night.
+- 30 fps toggle (f30).
+- Fullscreen/landscape.
+
+## 20. التخزين (Save)
+- D object persisted (coins, xp, lvl, ow, osk, ogs, sk, gs, lang, q, mv, sv, ui, lay, daily, streak, stage, sel, map, dif, skill, kills, hs, ach, wm, tm, gen, up, ab, ld, srv, rq, zm, stars, dc, pid, cp, f30, pname).
+- save()/load().
+
+## 21. التقدم (Progression)
+- Levels (lvl), XP (gainXP), coins.
+- Unlocks: weapons (ow), skins (osk, ogs), characters (gen).
+- Upgrades: up {hp,dm,sp,st,rl,ar}.
+- Stars per stage (0-3), S.stage increments.
+- Achievements: k1,k50,hs10,st5,lv5.
+- Daily reward (daily, streak).
+
+## 22. الصوت (Audio)
+- snd() function، musTick, audioEnv.
+- Shot sounds, footsteps, vehicle, ambient.
+- Music.
+
+## 23. الرسومات (Graphics)
+- Sky dome (dome), skyMap, env cube (envRT).
+- Rain (rain), stars.
+- Post-processing (PP) optional.
+- Shadows (sun.shadow).
+- Fog (scene.fog).
+- Materials: M, MM, MB, GLS, convAll (basic/lambert).
+- Quality tiers: convAll('basic'/'lambert') for low-end.
+
+## 24. الألوان/الثيم
+- Dark navy (#0b1220, #0d2135, #143450).
+- Gold accents (#ffd54a, #ffe89a).
+- Red (#ff3b30).
+- Green (#2f8f5a).
+
+## 25. التحكم (Controls)
+- Left joystick (joy/kn).
+- Buttons list above.
+- Look (drag on right side).
+- TPS toggle (bV).
+- Edit mode (editD) to reposition buttons.
+
+## 26. الملفات (Files)
+- project/index.html
+- project/css/style.css
+- project/js/game.js (main, ~3833 lines)
+- project/js/three.min.js (do not modify)
+- project/js/mp.js (LAN MP)
+- project/js/assets2d.js
+- project/sw.js
+- project/manifest.webmanifest
+- project/version.json
+- project/sprites.json, sprites/, pack/, icons/
+- server/local.js
+- .github/workflows/apk.yml
+
+## 27. الإصدارات
+- Current: v61 (code 61, date 2026-12-02).
+- APK includes assets/pack (4K) in original.
+
+## 28. ملاحظات
+- FPS الحقيقي على هاتف غير قابل للقياس في بيئة VM (GPU افتراضي 1-2 FPS).
+- game.js يصدّر window.__IF (P,SQ,FW,VEH,DB,MESAS,vehGround,update,DROPS,PLOG,PERFD,...) للاختبار.
+- G.pz() لإيقاف مؤقت.
+- Build: BUILD='v61' في game.js و sw.js و index ?v=61.
+
+# نهاية الملف
