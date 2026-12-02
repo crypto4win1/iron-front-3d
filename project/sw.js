@@ -1,6 +1,6 @@
 /* Iron Front — v52: always-fresh worker. It keeps the app installable, but it
    never stores a response: every load asks the network for the newest build. */
-const BUILD='v57';
+const BUILD='v58';
 const wipe = () => caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))).catch(() => {});
 
 self.addEventListener('install', e => {

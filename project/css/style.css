@@ -830,3 +830,58 @@ body.edmode #kf:empty::before{color:#f2f6fc;background:rgba(248,250,255,.12);bor
  50%{box-shadow:0 5px 0 #8a4a00,0 14px 30px rgba(255,170,20,.65),inset 0 2px 0 rgba(255,255,255,.9)}}
 @media (prefers-reduced-motion:reduce){
  #lb-left .kn,#lb-left .kn u,#lb-cur .ki,#lb-stage::before,#lb-stage canvas,#lb-bottom .km,#lb-bottom .km em,#lb-go,#lb-go::after{animation:none!important}}
+
+/* ===== v58: PUBG-style lobby ===== */
+#menu{background:
+  linear-gradient(90deg,rgba(6,10,12,.95) 0,rgba(10,16,18,.32) 38%,rgba(10,16,18,.28) 62%,rgba(6,10,12,.96) 100%),
+  radial-gradient(ellipse at 50% 112%,rgba(196,166,74,.3),transparent 62%),
+  linear-gradient(180deg,#0a1014,#0d1518 45%,#090e11)!important}
+#menu::before{background:repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 1px,transparent 1px 48px),repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 1px,transparent 1px 48px)!important;mix-blend-mode:normal!important}
+#lb-brand b{letter-spacing:5px;color:#f4efe2;text-shadow:0 2px 0 #23231d,0 0 18px rgba(200,170,80,.3)}
+#lb-brand b i{color:#d8b45a}
+#lb-brand span{color:#b9a97a;letter-spacing:8px}
+#lb-prof,#lb-card,#lb-wp,#lb-tip{background:rgba(10,16,18,.84)!important;border-color:rgba(200,178,110,.34)!important;border-radius:3px!important;box-shadow:0 3px 12px rgba(0,0,0,.55)!important}
+#lb-cur .ki{border-radius:3px!important;background:linear-gradient(160deg,#1a211c,#0a0f0d)!important;border-color:rgba(200,178,110,.4)!important}
+#lb-av{border-radius:3px!important;background:linear-gradient(160deg,#d8c48a,#8a743f)!important}
+#lb-rank{border-radius:2px!important;background:rgba(200,178,110,.14)!important;border-color:rgba(200,178,110,.35)!important;color:#e6d9ad}
+#lb-coin{border-radius:2px!important;background:linear-gradient(rgba(201,169,78,.28),rgba(16,20,12,.8))!important;border-color:rgba(216,180,90,.7)!important}
+#lb-brbadge{background:linear-gradient(180deg,#e2cf92,#c9a94e 55%,#9c7f36)!important;color:#10140f!important;border-radius:0!important;transform:skewX(-12deg);border:1px solid #efe0a8!important;letter-spacing:3px;box-shadow:0 3px 10px rgba(0,0,0,.45)!important}
+#lb-brsub{color:#b9ab86!important;letter-spacing:2px}
+#lb-go{background:linear-gradient(180deg,#f2dc8a,#c9a94e 45%,#8f7226)!important;border-radius:2px!important;transform:skewX(-10deg);border:1px solid #f7ecc0!important;color:#12140f!important;box-shadow:0 5px 0 #4a3c12,0 10px 22px rgba(0,0,0,.55)!important;letter-spacing:2.5px;animation:none!important}
+#lb-go:active{transform:skewX(-10deg) translateY(3px)}
+#lb-go::after{display:none!important}
+#lb-left .kn{border-radius:3px!important;border-color:rgba(200,178,110,.38)!important;background:linear-gradient(160deg,rgba(24,30,26,.95),rgba(8,12,10,.96))!important}
+#lb-left .kn u{filter:none!important}
+#lb-modes .km{border-radius:2px!important}
+#lb-stage::before{background:radial-gradient(ellipse at 50% 62%,rgba(200,178,110,.42),rgba(120,100,40,.14) 48%,transparent 74%)!important;animation:none!important}
+#lb-stage::after{background:linear-gradient(90deg,transparent,rgba(200,178,110,.5),transparent)!important}
+#lb-squadrow{display:flex;gap:5px;margin:3px 0 2px}
+#lb-squadrow .sqslot{width:36px;height:22px;border:1px solid rgba(200,178,110,.32);background:rgba(10,16,18,.78);border-radius:2px;font-size:8px;font-weight:900;color:#8f8a72;display:flex;align-items:center;justify-content:center;letter-spacing:.5px}
+#lb-squadrow .sqslot.on{background:linear-gradient(180deg,#3c4a2c,#1b2318);color:#e8dfae;border-color:#c9a94e}
+#lb-tip{color:#cfc6a6}
+#menu .card,#menu .ch{background:rgba(12,18,20,.9);border-color:rgba(200,178,110,.25)}
+
+/* ===== v58: smaller in-game notifications + icons ===== */
+#tl div{font-size:11px!important;padding:2px 9px!important;line-height:1.35!important;border-radius:9px!important}
+#ms{font-size:12px!important}
+#hint{font-size:12px!important;padding:4px 12px!important;bottom:50px!important}
+#ban{font-size:clamp(15px,3.2vh,21px)!important;letter-spacing:1px}
+#st{font-size:11px!important}
+#am{font-size:11px!important}
+#am .ai{height:15px!important;max-width:40px!important;margin-right:4px!important}
+#am .gi{height:12px!important}
+#kf{font-size:10px!important}
+#kf .kb{width:14px!important;height:14px!important;font-size:8px!important}
+#mp{font-size:11px!important}
+#lives{font-size:12px!important;top:4px!important}
+#zout{font-size:11px!important}
+#zhud{font-size:11px!important}
+#zhud small{font-size:9px!important}
+.dnp{font-size:12px!important}
+.sqc{font-size:10px!important}
+.sqc b{font-size:9px!important}
+#slots .sl{font-size:10px!important}
+#slots .sl span{font-size:9px!important}
+#slots .sl i{font-size:9px!important}
+#hint .hi{height:24px!important}
+#dmg{font-size:11px!important}

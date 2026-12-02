@@ -1,11 +1,11 @@
 {
-  "build": "v57",
-  "code": 57,
-  "date": "2026-12-01",
+  "build": "v58",
+  "code": 58,
+  "date": "2026-12-02",
   "page": "https://iron-front-3d-enhanced-mobile-xr7ugm.freebuff.site",
   "apk": "https://github.com/crypto4win1/iron-front-3d/releases/latest/download/IronFront3D.apk",
   "notes": {
-    "ar": "نسخة v57: عجلة حظ دائرية بجوائز متنوعة، منع تداخل اللاعبين والبوتات مع الجسور، تخفيف ضغط الرسومات (LOD) لسلاسة على الهاتف، حركة واقعية لفريق (مشي/جري) للوصول إلى اللاعب مع قتال البوتات، عرض صحة الفريق على الشاشة، وإظهار مواقع الفريق على الخريطة.",
-    "en": "v57: circular lucky wheel with varied prizes, prevent player/bots colliding with bridges, reduced graphics pressure (LOD) for smooth phone performance, realistic squad movement (walk/run) to player while fighting bots, squad health on HUD, squad positions on map."
+    "ar": "نسخة v58: لوبي بمظهر PUBG، 4 دروبات فقط في المباراة، لوت «الدروب» (مسدس إشارة أحمر 📣) يطلق نداء الإمداد، إشعارات وأيقونات أصغر، DPR أخفض وإلغاء ظلال البوتات وتحديث أبعد للذكاء البعيد لسلاسة أكبر، إسقاط وإنقاذ الفريق (30 ثانية)، صندوق غنائم عند انفجار سيارة البوت، بوتات تسوق عشوائيًا نحو اللاعب، منع الدخول تحت الهضاب، تسلق الجدران والصخور والسيارات بزر القفز، عجلة حظ ذهبية جديدة، حياة واحدة وأسباب موت واضحة.",
+    "en": "v58: PUBG-style lobby, only 4 drops per match, THE DROP red flare-pistol loot, smaller notifications/icons, lower DPR + no bot shadows + far-AI throttling, 30s knockdown & revive, loot box from exploding bot cars, bots driving randomly at the player, no walking under hills, wall/rock/car climbing with jump, new golden wheel, one life and clear death causes."
   }
 }
