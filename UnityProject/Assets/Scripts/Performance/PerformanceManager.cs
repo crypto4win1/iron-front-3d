@@ -20,8 +20,11 @@ namespace IronFront
 
         void Apply()
         {
-            int max = QualitySettings.names.Length - 1;
+            int count = QualitySettings.names != null ? QualitySettings.names.Length : 0;
+            if (count <= 0) return;
+            int max = count - 1;
             int level = _quality == 0 ? 0 : (_quality == 2 ? Mathf.Min(2, max) : Mathf.Min(1, max));
+            level = Mathf.Clamp(level, 0, max);
             QualitySettings.SetQualityLevel(level, true);
             Application.targetFrameRate = _quality == 0 ? 30 : 60;
         }

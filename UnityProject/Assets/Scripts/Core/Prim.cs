@@ -22,6 +22,8 @@ namespace IronFront
         }
 
         static Material _base;
+        static readonly System.Collections.Generic.Dictionary<int, Material> _matCache =
+            new System.Collections.Generic.Dictionary<int, Material>();
 
         /// <summary>
         /// Base material authored in Assets/Resources/Materials/IF_Lit.mat. Using a real
@@ -35,18 +37,28 @@ namespace IronFront
 
         public static Material Mat(Color c)
         {
+            var cc = (Color32)c;
+            key = (cc.r << 24) | (cc.g << 16) | (cc.b << 8) | cc.a;
+
+            Material cached;
+            if (_matCache.TryGetValue(key, out cached) && cached != null) return cached;
+
+            Material m;
             var b = Base();
             if (b != null && b.shader != null)
             {
-                var copy = new Material(b.shader);
-                copy.CopyPropertiesFromMaterial(b);
-                copy.color = c;
-                if (copy.HasProperty("_BaseColor")) copy.SetColor("_BaseColor", c);
-                return copy;
+                m = new Material(b.shader);
+                m.CopyPropertiesFromMaterial(b);
+                m.color = c;
+                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
             }
-            var m = new Material(Lit);
-            m.color = c;
-            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+            else
+            {
+                m = new Material(Lit);
+                m.color = c;
+                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+            }
+            _matCache[key] = m;
             return m;
         }
 

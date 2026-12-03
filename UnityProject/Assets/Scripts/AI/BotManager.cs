@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 namespace IronFront
@@ -6,6 +7,11 @@ namespace IronFront
     public class BotManager : MonoBehaviour
     {
         void Start()
+        {
+            StartCoroutine(SpawnRoutine());
+        }
+
+        IEnumerator SpawnRoutine()
         {
             var rnd = new System.Random(9001);
             for (int i = 0; i < GameConfig.BotCount; i++)
@@ -26,6 +32,8 @@ namespace IronFront
                 vis.transform.localPosition = new Vector3(0f, 0.9f, 0f);
 
                 go.AddComponent<BotController>();
+
+                if (i % 8 == 0) yield return null;
             }
         }
     }

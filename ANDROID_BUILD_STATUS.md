@@ -2,6 +2,14 @@
 
 آخر تحديث: 2026-12-03 — كل ما هنا يُنفَّذ على خوادم GitHub أو Unity Cloud فقط.
 
+> **v64 (freeze/perf fix):** بعد Build #4 (v63) الذي نجح but froze on menu/start، تم إصلاح أسباب التجمّد:
+> - `Prim.Mat` يُخزّن Material مؤقتاً حسب اللون (آلاف Materials → dozens) (أكبر سبب).
+> - `BotManager` يُنشئ 49 bot على عدة frames (coroutine).
+> - `LootManager.SpawnRoutine` coroutine.
+> - `UIManager.Panel` يضبط `raycastTarget=false` (حتى لا تحجب الأزرار).
+> - `PerformanceManager` حماية من `QualitySettings` فارغة.
+> - requires a new Unity Cloud build (Build #5) to produce a new APK (v64).
+
 > **مسار البناء الموصى به الآن: Unity Build Automation (Unity Cloud)** — ترخيص Unity مضمّن في الخدمة
 > فلا حاجة لأي سر ترخيص. الإعدادات خطوة بخطوة في [`UNITY_BUILD_AUTOMATION.md`](UNITY_BUILD_AUTOMATION.md)،
 > والتشغيل/التنزيل عبر `python3 tools/unity/uba.py`.

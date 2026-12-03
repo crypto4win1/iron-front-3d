@@ -98,7 +98,7 @@ namespace IronFront
             // Systems
             var loot = new GameObject("Loot");
             loot.transform.SetParent(WorldRoot, false);
-            LootManager.Spawn(loot.transform, map.interiors);
+            yield return StartCoroutine(LootManager.SpawnRoutine(loot.transform, map.interiors));
 
             var bots = new GameObject("Bots");
             bots.transform.SetParent(WorldRoot, false);
