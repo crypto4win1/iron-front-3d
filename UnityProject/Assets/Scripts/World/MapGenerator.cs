@@ -27,7 +27,7 @@ namespace IronFront
             BuildTerrain(root, seed);
             yield return null;
             BuildWater(root);
-            yield return StartCoroutine(BuildRegions(root, rnd, res));
+            yield return BuildRegions(root, rnd, res);
             yield return null;
             BuildRoads(root);
             BuildBridge(root);

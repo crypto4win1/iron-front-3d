@@ -46,6 +46,16 @@ Unity لا يمكن تفعيله في CI دون ترخيص يملكه صاحب �
 | رابط تنزيل (مؤقت) | https://uploadkb.com/download7079.html (ZIP يحتوي APK) |
 | رابط Unity Cloud | https://cloud.unity.com/organizations/11270744752452/projects/1daa3e59-d145-4bc5-ad8f-835c6deaf771/cloud-build/buildtargets/android-apk/builds/2/artifacts |
 
+## 5) Unity Build Automation — Build #3 (FAILED → fixed)
+
+- **Build #3** (target `android-apk`، branch `unity-urp-migration`، commit `87a66dc`): فشل في **ترجمة C#**:
+  `Assets/Scripts/World/MapGenerator.cs(30,26): error CS0103: The name 'StartCoroutine' does not exist in the current context`.
+  - السبب: `MapGenerator` فئة `static` (ليست MonoBehaviour) فـ `StartCoroutine` غير متوفر внутриها. السطر كان `yield return StartCoroutine(BuildRegions(...))`.
+  - الإصلاح (commit جديد): `yield return BuildRegions(...)` — `BuildRegions` هي `IEnumerator` بالفعل.
+  - إضافياً: `ProjectSettings/InputManager.asset` — `snap: 1000` (تجاوز byte) → `0` لمحاور Fire1/Jump (تحذير `Failed to convert 1000 to an unsigned 8 bit int`).
+  - لا توجد أخطاء ترجمة أخرى في Build #3 (المترجم توقف عند first error، لكن لا أخطاء أخرى مذكورة).
+- **الإجراء التالي:** إعادة تشغيل Unity Cloud Build #4 (target `android-apk`، branch `unity-urp-migration`، commit الجديد) من Unity Dashboard، ثم إرسال Artifacts URL/ZIP للوكيل → استخراج APK → التحقق SHA256 + libil2cpp/assets → رفع إلى GitHub Release v63 → تحديث الوثائق → push.
+
 ## 2) APK القابل للتثبيت الآن (بدون ترخيص Unity)
 
 البناء القديم من `project/` يعمل في workflow **منفصل**: `.github/workflows/apk.yml`
