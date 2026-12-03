@@ -61,6 +61,16 @@ python3 tools/unity/uba.py build --branch unity-urp-migration --wait
 python3 tools/unity/uba.py run --out Builds/IronFront3D.apk         # بناء + انتظار + تنزيل APK
 ```
 
+### من GitHub فقط (بدون جهازك)
+
+`.github/workflows/unity-cloud-build.yml` يشغّل نفس السكربت على خوادم GitHub:
+
+1. أضف الأسرار الخمسة في Settings → Secrets and variables → Actions:
+   `UBA_KEY_ID`, `UBA_SECRET`, `UBA_ORG_ID`, `UBA_PROJECT_ID`, `UBA_TARGET_ID`.
+2. Actions → **Unity Cloud Build (Build Automation)** → **Run workflow** → الفرع `unity-urp-migration`.
+3. التشغيل ينشئ البناء في Unity Cloud، ينتظر نتيجته، يتحقق من الـAPK، ويرفعه كـArtifact
+   باسم `IronFront3D-unity-cloud-apk` مع رابط تنزيل دائم على GitHub.
+
 `tools/unity/uba.py` يستخدم `https://build-automation.services.api.unity.com/v2` بمصادقة Basic
 (Key ID + Secret) كما توثق Unity، ويطبع رقم البناء وحالته، وينزّل الـAPK ثم يتحقق داخلياً من
 وجود `lib/arm64-v8a/libil2cpp.so` و`assets/bin/Data` (أي أنه بناء Unity حقيقي وليس ملفاً آخر).

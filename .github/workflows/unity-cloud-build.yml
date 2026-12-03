@@ -1,0 +1,97 @@
+name: Unity Cloud Build (Build Automation)
+
+# Triggers a build of UnityProject/ on Unity Build Automation (Unity Cloud) through its
+# official V2 REST API. Unity Cloud brings its own Unity licence, so no UNITY_LICENSE
+# secret is needed and no Unity Hub / Unity Editor is installed on the runner.
+#
+# Required repository secrets (Settings → Secrets and variables → Actions):
+#   UBA_KEY_ID      service account Key ID     (cloud.unity.com → Administration → Service accounts)
+#   UBA_SECRET      service account secret
+#   UBA_ORG_ID      Unity Cloud organization id
+#   UBA_PROJECT_ID  Build Automation project id
+#   UBA_TARGET_ID   build target id of the Android target (e.g. android-apk)
+#
+# The target itself is configured once in the Unity Cloud dashboard (Android,
+# branch unity-urp-migration, project subfolder UnityProject, Unity 2022.3.20f1,
+# Windows 11 24H2 builder, APK, debug keystore). See UNITY_BUILD_AUTOMATION.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "الفرع الذي سيُبنى داخل Unity Cloud (افتراضي: unity-urp-migration)"
+        required: false
+        default: "unity-urp-migration"
+
+permissions:
+  contents: read
+
+jobs:
+  cloud-apk:
+    name: Build UnityProject on Unity Cloud
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Check for Unity Cloud service account secrets
+        id: creds
+        env:
+          UBA_KEY_ID: ${{ secrets.UBA_KEY_ID }}
+          UBA_SECRET: ${{ secrets.UBA_SECRET }}
+          UBA_ORG_ID: ${{ secrets.UBA_ORG_ID }}
+          UBA_PROJECT_ID: ${{ secrets.UBA_PROJECT_ID }}
+          UBA_TARGET_ID: ${{ secrets.UBA_TARGET_ID }}
+        run: |
+          set -euo pipefail
+          missing=""
+          for name in UBA_KEY_ID UBA_SECRET UBA_ORG_ID UBA_PROJECT_ID UBA_TARGET_ID; do
+            eval "value=\${$name:-}"
+            [ -n "$value" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::أسرار Unity Cloud ناقصة:$missing — أضفها في Settings → Secrets and variables → Actions (وليس في الكود)."
+            exit 1
+          fi
+
+      - name: Trigger Unity Build Automation build and download the APK
+        env:
+          UBA_KEY_ID: ${{ secrets.UBA_KEY_ID }}
+          UBA_SECRET: ${{ secrets.UBA_SECRET }}
+          UBA_ORG_ID: ${{ secrets.UBA_ORG_ID }}
+          UBA_PROJECT_ID: ${{ secrets.UBA_PROJECT_ID }}
+          UBA_TARGET_ID: ${{ secrets.UBA_TARGET_ID }}
+        run: |
+          set -euo pipefail
+          python3 tools/unity/uba.py build \
+            --branch "${{ inputs.branch }}" \
+            --wait \
+            --timeout 2700 \
+            --out Builds/IronFront3D.apk
+
+      - name: Verify the APK comes from Unity
+        run: |
+          set -euo pipefail
+          APK=Builds/IronFront3D.apk
+          SIZE=$(stat -c%s "$APK")
+          unzip -l "$APK" | grep -qE 'lib/arm64-v8a/libil2cpp\.so' \
+            || { echo "::error::APK بدون libil2cpp — ليس بناء Unity"; exit 1; }
+          unzip -l "$APK" | grep -q 'assets/bin/Data' \
+            || { echo "::error::APK بدون assets/bin/Data — ليس بناء Unity"; exit 1; }
+          {
+            echo "## ✅ APK من Unity Build Automation"
+            echo ""
+            echo "- الحجم: $SIZE بايت"
+            echo "- يحتوي \`lib/arm64-v8a/libil2cpp.so\` و\`assets/bin/Data\`"
+            echo "- التنزيل: Artifact باسم \`IronFront3D-unity-cloud-apk\` في صفحة هذا التشغيل"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the Unity APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: IronFront3D-unity-cloud-apk
+          path: Builds/IronFront3D.apk
+          if-no-files-found: error
