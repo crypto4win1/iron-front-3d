@@ -1,35 +1,46 @@
-# Build Guide
+# دليل البناء السحابي (بدون كمبيوتر)
 
-## Automated (GitHub Actions)
-Workflow: `.github/workflows/unity-android-build.yml`.
+كل خطوات البناء تحدث على GitHub. لا يُطلب منك تثبيت Unity أو Android Studio أو SDK/NDK/JDK،
+ولا تشغيل أي أمر، ولا تعديل أي ملف محلياً.
 
-Triggers:
-- Push to `unity-urp-migration`
-- Manual (workflow_dispatch)
-- Published GitHub Release
+## التشغيل التلقائي
 
-Pipeline:
-1. `actions/checkout` (with LFS).
-2. Cache `UnityProject/Library`.
-3. `game-ci/unity-builder@v4` with:
-   - `projectPath: UnityProject`
-   - `unityVersion: 2022.3.20f1`
-   - `targetPlatform: Android`
-   - `buildMethod: IronFront.EditorTools.ProjectSetup.BuildAndroidApk`
-   - Env: `UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD`
-4. Locate `IronFront3D.apk`, upload as artifact `IronFront3D-apk`.
-5. On a Release, attach the APK with `softprops/action-gh-release`.
+أي `push` يعدّل `UnityProject/**` أو `project/**` أو `apkmod/**` على `main` يشغّل:
 
-`ProjectSetup.BuildAndroidApk()` (in `Assets/Editor/ProjectSetup.cs`) configures
-URP, the boot scene and Android player settings, then calls `BuildPipeline.BuildPlayer`
-and writes `UnityProject/Builds/IronFront3D.apk`.
+`.github/workflows/unity-android-build.yml`
 
-## License requirement
-The build step needs a valid Unity license (`UNITY_LICENSE`, `UNITY_EMAIL`,
-`UNITY_PASSWORD`). See `ANDROID_BUILD_STATUS.md` for the one-time, Unity Hub-based
-activation steps. Without it, the workflow stops at the build step with
-"Missing Unity License File".
+## التشغيل اليدوي من الهاتف
 
-## Local (optional, not required)
-Open `UnityProject/` with Unity Hub at 2022.3.20f1 (Android Build Support + IL2CPP).
-Run menu **IRON FRONT → Configure Project**, then build via **File → Build Settings → Android → Build**.
+1. افتح: `https://github.com/crypto4win1/iron-front-3d/actions`
+2. اختر **Unity Android Build** → **Run workflow**
+3. اختر الفرع `main` واضغط **Run workflow**
+4. (اختياري) في `release_tag` اكتب وسم إصدار موجود مثل `v61` لإرفاق APK به.
+
+## ما ينتجه التشغيل
+
+| المهمة | المخرج | الشرط |
+|---|---|---|
+| `unity-apk` | `IronFront3D-unity-apk` (Artifact) | وجود ترخيص Unity في الأسرار |
+| `android-apk` | `IronFront3D-apk` (Artifact) + مرفق بالإصدار عند تحديد وسم | دائماً |
+
+## تنزيل APK على الهاتف
+
+- من الـArtifact: صفحة التشغيل → قسم **Artifacts** → `IronFront3D-apk` (يتطلب تسجيل الدخول).
+- رابط مباشر دائم: `https://github.com/crypto4win1/iron-front-3d/releases/latest/download/IronFront3D.apk`
+
+## بيئة البناء السحابية
+
+| المكوّن | كيف يُوفَّر |
+|---|---|
+| Unity Editor 2022.3.20f1 | صورة `game-ci/unity-builder@v4` |
+| Unity Android Build Support | صورة GameCI (مدمج) |
+| Android SDK / Build-Tools 34.0.0 | `sdkmanager` على الـrunner |
+| JDK | `actions/setup-java` → Temurin 17 |
+| NDK / Gradle | تُدار داخل صورة GameCI أثناء تصدير APK |
+| التوقيع | `KEYSTORE_BASE64` + كلمات المرور من أسرار المستودع |
+
+## الأخطاء الشائعة
+
+- **`Missing Unity License File and no Serial was found`**: أضف `UNITY_LICENSE` (أو `UNITY_SERIAL`+`UNITY_EMAIL`+`UNITY_PASSWORD`) في Settings → Secrets. لا يوجد تجاوز لهذا.
+- **`APK not produced`**: خطأ ترجمة في C# — اقرأ خطوة `Build Android APK` في السجل وأصلح الملف المذكور.
+- **`KEYSTORE_BASE64` غير مضاف**: يُنشأ مفتاح مؤقت ويُبنى APK موقّع، لكن التحديثات لاحقاً تحتاج نفس المفتاح.
