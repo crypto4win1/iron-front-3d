@@ -58,7 +58,13 @@ Unity لا يمكن تفعيله في CI دون ترخيص يملكه صاحب �
 هذا APK تشغيله حقيقي على الهاتف، لكنه **ليس** ناتج مشروع Unity — هو نسخة اللعبة الحالية
 معدّة كتطبيق Android.
 
-### APK реально Unity (v62) — متوفر الآن
+### APK реально Unity (v62) — متوفر الآن (يُستبدل بـ v63 بعد إعادة البناء)
+
+> **v63 (fix freeze):** تم دفع إصلاح (commit 87a66dc) إلى `main` و `unity-urp-migration`:
+> - تحويل `MapGenerator.Build` إلى coroutine (yield) لمنع تجمّد الخيط الرئيسي.
+> - `GameManager.StartMatch` became a coroutine + "Loading world..." toast.
+> - أزرار UI: النص كـ child (إصلاح ظهور تسمية SOLO/DUO/SQUAD).
+> - requires a new Unity Cloud build (Build #3) to produce a new APK.
 
 - **رابط تنزيل دائم (Unity Build #2):** `https://github.com/crypto4win1/iron-front-3d/releases/latest/download/IronFront3D.apk`
   (يُحلّ الآن إلى release `v62` — 20.43 MiB، SHA256 `02e2208b647e06ff447e550a8e1f29d35d4af9911825fa48cd99c6984177866b`)
