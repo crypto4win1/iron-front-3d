@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -67,6 +68,13 @@ namespace IronFront
             State = MatchState.Playing;
             MatchTime = 0f;
             AliveCount = GameConfig.TotalFighters;
+            StartCoroutine(StartMatchRoutine());
+        }
+
+        IEnumerator StartMatchRoutine()
+        {
+            if (UIManager.I != null) UIManager.I.Toast("Loading world...");
+            yield return null;
 
             ClearWorld();
 
@@ -74,7 +82,8 @@ namespace IronFront
             WorldRoot = world.transform;
             _world.Add(world);
 
-            var map = MapGenerator.Build(WorldRoot, WorldSeed);
+            MapResult map = default;
+            yield return StartCoroutine(MapGenerator.Build(WorldRoot, WorldSeed, r => map = r));
 
             // Player
             var pgo = new GameObject("Player");
@@ -106,6 +115,8 @@ namespace IronFront
             var wheel = new GameObject("LuckyWheel");
             wheel.transform.SetParent(WorldRoot, false);
             wheel.AddComponent<LuckyWheel>();
+
+            yield return null;
 
             if (UIManager.I != null) { UIManager.I.ShowHud(); UIManager.I.RefreshAlive(AliveCount); }
             if (MobileInput.I != null) MobileInput.I.Enable(true);

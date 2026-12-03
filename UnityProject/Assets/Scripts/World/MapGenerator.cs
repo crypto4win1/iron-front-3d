@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -13,25 +14,29 @@ namespace IronFront
     /// Deterministic procedural map: rolling terrain, a water level, five regions
     /// (city, military base, forest, desert, bridge), roads, houses with real
     /// doors and interiors, trees, rocks and mesas. Seeded so it is reproducible.
+    /// Build runs as a coroutine so the main thread is not blocked on mobile.
     /// </summary>
     public static class MapGenerator
     {
-        public static MapResult Build(Transform root, int seed)
+        public static IEnumerator Build(Transform root, int seed, System.Action<MapResult> onDone)
         {
             var rnd = new System.Random(seed);
             var res = new MapResult { interiors = new List<Vector3>() };
             _footprints.Clear();
 
             BuildTerrain(root, seed);
+            yield return null;
             BuildWater(root);
-            BuildRegions(root, rnd, res);
+            yield return StartCoroutine(BuildRegions(root, rnd, res));
+            yield return null;
             BuildRoads(root);
             BuildBridge(root);
             BuildVehicles(root, rnd);
+            yield return null;
 
             float cx = 0f, cz = 0f;
             res.playerSpawn = new Vector3(cx, Height(cx, cz) + 2.5f, cz);
-            return res;
+            onDone?.Invoke(res);
         }
 
         public static float Height(float x, float z)
@@ -94,7 +99,7 @@ namespace IronFront
             water.name = "Water";
         }
 
-        static void BuildRegions(Transform root, System.Random rnd, MapResult res)
+        static IEnumerator BuildRegions(Transform root, System.Random rnd, MapResult res)
         {
             // City: dense blocks of houses
             var city = new Vector2(0f, 300f);
@@ -104,6 +109,7 @@ namespace IronFront
                 float z = city.y + R(rnd, -200f, 200f);
                 BuildHouse(root, new Vector3(x, 0f, z), R(rnd, 9f, 15f), R(rnd, 8f, 13f), rnd, res.interiors, 2f);
             }
+            yield return null;
 
             // Military base: warehouses + watchtowers
             var mil = new Vector2(-650f, -300f);
@@ -119,6 +125,7 @@ namespace IronFront
                 float z = mil.y + R(rnd, -180f, 180f);
                 BuildTower(root, new Vector3(x, 0f, z), R(rnd, 12f, 18f));
             }
+            yield return null;
 
             // Forest: many trees
             var forest = new Vector2(620f, -420f);
@@ -127,7 +134,9 @@ namespace IronFront
                 float x = forest.x + R(rnd, -300f, 300f);
                 float z = forest.y + R(rnd, -300f, 300f);
                 if (!NearBuilding(x, z, 6f)) Tree(root, x, z, R(rnd, 0.7f, 1.4f));
+                if (i % 60 == 0) yield return null;
             }
+            yield return null;
 
             // Desert: rocks + mesas
             var desert = new Vector2(-320f, 520f);
@@ -136,6 +145,7 @@ namespace IronFront
                 float x = desert.x + R(rnd, -320f, 320f);
                 float z = desert.y + R(rnd, -260f, 260f);
                 if (!NearBuilding(x, z, 5f)) Rock(root, x, z, R(rnd, 0.6f, 2.2f));
+                if (i % 60 == 0) yield return null;
             }
             for (int i = 0; i < 14; i++)
             {
@@ -143,6 +153,7 @@ namespace IronFront
                 float z = desert.y + R(rnd, -280f, 280f);
                 Mesa(root, x, z, R(rnd, 8f, 18f), R(rnd, 6f, 14f));
             }
+            yield return null;
 
             // Scattered trees across the whole map
             for (int i = 0; i < 220; i++)
@@ -151,6 +162,7 @@ namespace IronFront
                 float z = R(rnd, GameConfig.MinZ + 40f, GameConfig.MaxZ - 40f);
                 float h = Height(x, z);
                 if (h > GameConfig.WaterLevel + 1.5f && !NearBuilding(x, z, 5f)) Tree(root, x, z, R(rnd, 0.7f, 1.3f));
+                if (i % 60 == 0) yield return null;
             }
         }
 
@@ -286,7 +298,6 @@ namespace IronFront
 
         static void BuildVehicles(Transform root, System.Random rnd)
         {
-            // Three vehicles per region: jeep, bike and boat (the boat spawns on the water line).
             var spots = new Vector2[]
             {
                 new Vector2(0f, 300f),
@@ -309,7 +320,6 @@ namespace IronFront
 
         static void BuildBridge(Transform root)
         {
-            // Elevated bridge across the southern water line near (0,-700).
             var c = new Vector3(0f, GameConfig.WaterLevel + 4f, -700f);
             Prim.Cube(root, c, new Vector3(14f, 0.6f, 120f), new Color(0.35f, 0.34f, 0.32f));
             for (int i = -2; i <= 2; i++)
@@ -320,7 +330,6 @@ namespace IronFront
             Prim.Cube(root, c + new Vector3(7f, 1.2f, 0f), new Vector3(0.4f, 1.6f, 120f), new Color(0.5f, 0.5f, 0.5f), false);
         }
 
-        // Simple global registry of building footprints to keep props out of walls.
         static readonly List<Vector2> _footprints = new List<Vector2>();
         static bool NearBuilding(float x, float z, float r)
         {

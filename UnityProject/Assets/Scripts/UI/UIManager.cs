@@ -73,9 +73,18 @@ namespace IronFront
             rt.anchoredPosition = pos; rt.sizeDelta = size;
             var im = go.AddComponent<Image>(); im.color = bg;
             var b = go.AddComponent<Button>(); b.onClick.AddListener(onClick);
-            var t = go.AddComponent<Text>();
+
+            // Text as a child (reliable rendering; same-GO Text+Image can drop the label on some builds)
+            var tgo = new GameObject("txt");
+            var trt = tgo.AddComponent<RectTransform>();
+            trt.SetParent(rt, false);
+            trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;
+            trt.offsetMin = Vector2.zero; trt.offsetMax = Vector2.zero;
+            var t = tgo.AddComponent<Text>();
             t.text = label; t.font = F(); t.fontSize = Mathf.RoundToInt(size.y * 0.42f);
             t.color = textColor; t.alignment = TextAnchor.MiddleCenter; t.raycastTarget = false;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
             return b;
         }
 
@@ -114,7 +123,7 @@ namespace IronFront
             Btn(_menu, "SOLO", new Vector2(0f, 40f), new Vector2(560f, 110f), GameConfig.Gold, () => StartMode(MatchMode.Solo), GameConfig.Navy);
             Btn(_menu, "DUO", new Vector2(0f, -90f), new Vector2(560f, 110f), GameConfig.Blue, () => StartMode(MatchMode.Duo), Color.white);
             Btn(_menu, "SQUAD", new Vector2(0f, -220f), new Vector2(560f, 110f), GameConfig.Blue, () => StartMode(MatchMode.Squad), Color.white);
-            Txt(_menu, "v62  ·  Unity URP build", 22, new Color(0.7f, 0.75f, 0.8f), new Vector2(0f, -470f), new Vector2(1200f, 40f));
+            Txt(_menu, "v63  ·  Unity URP build", 22, new Color(0.7f, 0.75f, 0.8f), new Vector2(0f, -470f), new Vector2(1200f, 40f));
         }
 
         void BuildHud()
