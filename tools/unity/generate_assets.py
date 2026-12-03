@@ -302,6 +302,7 @@ def transform_block(fid, go, pos=(0, 0, 0), rot=(0, 0, 0, 1), scale=(1, 1, 1),
     x, y, z, w = rot
     ex, ey, ez = euler if euler else (0, 0, 0)
     kids = "\n".join(f"  - {{fileID: {c}}}" for c in children)
+    children_block = ("  m_Children:\n" + kids) if kids else "  m_Children: []"
     return f"""--- !u!4 &{fid}
 Transform:
   m_ObjectHideFlags: 0
@@ -314,8 +315,7 @@ Transform:
   m_LocalPosition: {{x: {pos[0]}, y: {pos[1]}, z: {pos[2]}}}
   m_LocalScale: {{x: {scale[0]}, y: {scale[1]}, z: {scale[2]}}}
   m_ConstrainProportionsScale: 0
-  m_Children:
-{kids if kids else '  []'}
+{children_block}
   m_Father: {{fileID: {parent}}}
   m_RootOrder: {order}
   m_LocalEulerAnglesHint: {{x: {ex}, y: {ey}, z: {ez}}}

@@ -59,6 +59,7 @@ jobs:
       - name: Static Unity project validation
         run: |
           set -euo pipefail
+          python3 -m pip install --quiet --disable-pip-version-check pyyaml
           python3 tools/unity/validate_project.py
 
       - name: Detect Unity license

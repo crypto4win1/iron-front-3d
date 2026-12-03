@@ -323,6 +323,40 @@ def check_references(meta_table):
         ok("all GUID / fileID references inside assets resolve")
 
 
+def check_yaml():
+    """Parse every scene/prefab/asset as YAML so malformed files can never ship."""
+    try:
+        import yaml
+    except ImportError:
+        warn("PyYAML not installed - skipped YAML syntax parsing")
+        return
+
+    files = []
+    for dirpath, _dirs, fs in os.walk(PROJ):
+        for f in fs:
+            if f.endswith((".unity", ".prefab", ".asset", ".mat")):
+                files.append(os.path.join(dirpath, f))
+
+    bad = 0
+    for full in files:
+        rel = os.path.relpath(full, PROJ).replace(os.sep, "/")
+        text = read(full)
+        # Unity writes one %TAG directive for many tagged documents; PyYAML needs
+        # the tags stripped per document, which does not change the structure.
+        text = re.sub(r"^%TAG.*$", "", text, flags=re.M)
+        text = re.sub(r"^--- !u!\d+ &(\d+)$", r"--- &\1", text, flags=re.M)
+        try:
+            docs = [d for d in yaml.safe_load_all(text) if d]
+            for d in docs:
+                if not isinstance(d, dict) or len(d) != 1:
+                    raise ValueError("document is not a single Unity object")
+        except Exception as e:
+            bad += 1
+            err("YAML parse error in %s: %s" % (rel, str(e).splitlines()[0]))
+    if bad == 0:
+        ok("all %d scene/prefab/material/settings files parse as YAML" % len(files))
+
+
 def check_prefabs():
     prefab_dir = os.path.join(ASSETS, "Prefabs")
     prefabs = sorted(f for f in os.listdir(prefab_dir) if f.endswith(".prefab"))
@@ -397,6 +431,7 @@ def main():
     check_urp()
     check_scripts()
     check_scenes()
+    check_yaml()
     check_prefabs()
     check_media()
     meta_table = all_metas()
