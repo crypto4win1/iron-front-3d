@@ -53,10 +53,17 @@ Unity لا يمكن تفعيله في CI دون ترخيص يملكه صاحب �
 
 - الحزمة: `com.ironfront.game`
 - التوقيع: `apksigner` (مفتاح من أسرار المستودع)
-- التحميل الدائم: `https://github.com/crypto4win1/iron-front-3d/releases/latest/download/IronFront3D.apk`
+- التحميل الدائم (النسخة القديمة HTML): `https://github.com/crypto4win1/iron-front-3d/releases/latest/download/IronFront3D.apk` (قبل v62)
 
 هذا APK تشغيله حقيقي على الهاتف، لكنه **ليس** ناتج مشروع Unity — هو نسخة اللعبة الحالية
 معدّة كتطبيق Android.
+
+### APK реально Unity (v62) — متوفر الآن
+
+- **رابط تنزيل دائم (Unity Build #2):** `https://github.com/crypto4win1/iron-front-3d/releases/latest/download/IronFront3D.apk`
+  (يُحلّ الآن إلى release `v62` — 20.43 MiB، SHA256 `02e2208b647e06ff447e550a8e1f29d35d4af9911825fa48cd99c6984177866b`)
+- Release: https://github.com/crypto4win1/iron-front-3d/releases/tag/v62
+- التوقيع: Unity Debug keystore (للاختبار)
 
 ## 3) التحقق
 
