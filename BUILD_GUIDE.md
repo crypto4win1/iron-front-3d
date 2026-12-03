@@ -25,8 +25,10 @@ URP, the boot scene and Android player settings, then calls `BuildPipeline.Build
 and writes `UnityProject/Builds/IronFront3D.apk`.
 
 ## License requirement
-The build step needs a valid Unity license. See `ANDROID_BUILD_STATUS.md` for the
-one-time activation steps. Without it, the workflow stops at the build step.
+The build step needs a valid Unity license (`UNITY_LICENSE`, `UNITY_EMAIL`,
+`UNITY_PASSWORD`). See `ANDROID_BUILD_STATUS.md` for the one-time, Unity Hub-based
+activation steps. Without it, the workflow stops at the build step with
+"Missing Unity License File".
 
 ## Local (optional, not required)
 Open `UnityProject/` with Unity Hub at 2022.3.20f1 (Android Build Support + IL2CPP).
