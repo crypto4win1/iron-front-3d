@@ -37,9 +37,10 @@
   (GUID `348835b0bfafc307ffd3fb78aebf2bc6`)
 - `UniversalRendererData`: `Assets/Settings/URP-Renderer.asset`
   (GUID `1625ae9c9c3eb2118c02e989b686b01c`)، والـPipeline Asset يشير إليه.
-- `GraphicsSettings.asset`: `m_CustomRenderPipeline` = الـURP Asset، وشادر
-  `Universal Render Pipeline/Lit` مضاف إلى **Always Included Shaders** (يمنع حذف
-  الشادر عند البناء لأن العالم يُبنى إجرائياً في وقت التشغيل).
+- `GraphicsSettings.asset`: `m_CustomRenderPipeline` = الـURP Asset. شادر
+  `Universal Render Pipeline/Lit` **أُزيل** من **Always Included Shaders** (commit 974780b)
+  بعد أن تسبّب في 2,359,296 متغير شادر (فشل Build #1). ملاحظة: `Shader.Find("Universal Render Pipeline/Lit")`
+  في وقت التشغيل قد يفشل إذا لم يُضمَّن الشادر elsewhere (خطر معروف، 1 تحذير في validate).
 - `QualitySettings.asset`: 3 مستويات (Low / Medium / High) وكل مستوى
   `customRenderPipeline` = نفس الـURP Asset.
 - إعدادات الهاتف: MSAA 4x، Render Scale 0.9، ظل 1024px / 110م، HDR مغلق، V-Sync 0،
@@ -85,7 +86,7 @@ XP)، HUD، أزرار الهاتف (FIRE/AIM/ZOOM/JUMP/R/RELOAD/SWAP/USE/CRCH/P
 
 ## 6) هل توجد أخطاء أو ملفات ناقصة؟
 
-**لا أخطاء في الفحص الثابت** (40 فحصاً، 0 تحذير، 0 خطأ)، وفيها:
+**لا أخطاء في الفحص الثابت** (39 نجاح / 1 تحذير (URP Lit خارج Always Included) / 0 خطأ)، وفيها:
 وجود المجلدات والمحتوى، صحة `manifest.json`، صحة `ProjectVersion`، وجود وربط URP،
 وجود المشاهد الثلاثة، **تحليل YAML فعلي لكل ملفات المشاهد والـPrefabs والمواد والإعدادات**،
 وجود الـ24 سكربت مع GUID، وجود الـPrefabs، صلاحية ملفات PNG/WAV، وحلّ كل مراجع GUID/fileID.
@@ -95,9 +96,8 @@ XP)، HUD، أزرار الهاتف (FIRE/AIM/ZOOM/JUMP/R/RELOAD/SWAP/USE/CRCH/P
 
 **ما لم يُختبر (بصراحة):**
 
-1. **لم تُترجم سكربتات C# أبداً** — لا يوجد Unity Editor ولا ترخيص في هذه البيئة،
-   ولا مترجم C# مع مراجع UnityEngine. الأخطاء البرمجية المحتملة ستظهر فقط في أول
-   تشغيل لـGameCI بعد إضافة الترخيص.
+1. **تُرجمت سكربتات C# بنجاح** في Build #1 (`AssetDatabase: script compilation time: 20.653741s`,
+   `Tundra build success, 386 items`) — لا `error CS`. Player/IL2CPP/Gradle نجحت في Build #2.
 2. **لم تُفتح ملفات المشهد/الـPrefab داخل Unity Editor** — بُنيت بصيغة Unity YAML
    وتم التحقق من تماسك GUIDs/fileIDs، لكن فتحها فعلياً يحتاج Unity.
 3. **FPS الحقيقي على هاتف غير مقيس** — إعدادات 60 FPS والجودة التكيفية مضبوطة في
@@ -105,12 +105,13 @@ XP)، HUD، أزرار الهاتف (FIRE/AIM/ZOOM/JUMP/R/RELOAD/SWAP/USE/CRCH/P
 
 ## 7) هل تم بناء APK فعلياً من Unity؟
 
-**لا.** لم يُنتج Unity أي APK، لأن المستودع لا يحتوي سر ترخيص Unity
-(`UNITY_LICENSE` أو `UNITY_SERIAL`+`UNITY_EMAIL`+`UNITY_PASSWORD`). لم يتم تجاوز
-الترخيص ولا طلب أي كلمة مرور.
+**نعم — Build #2 نجح** (Unity Cloud Build Automation، target `android-apk`).
 
-- للتشغيل: Settings → Secrets → Actions → أضف `UNITY_LICENSE` (ملف `.ulf`)، ثم
-  Actions → **Unity Android Build** → Run workflow.
-- عندها يبني GameCI المشروع ويصدر `IronFront3D.apk` كـArtifact + في Release.
-- APK الموجود حالياً في Releases هو **البناء القديم من `project/` (WebView)** وليس
-  بناء Unity، ولا يُقدَّم على أنه كذلك.
+- Build #1: C# compile نجح (20.65s، 386 items)، فشل في Player بسبب URP/Lit shader variants (2,359,296).
+- إصلاح: حذف URP/Lit من Always Included Shaders (commit `974780b`).
+- Build #2: Succeeded. APK = 20.43 MiB (21,421,735 bytes)، SHA256 `02e2208b...7866b`.
+- التحقق: `lib/arm64-v8a/libil2cpp.so` (30.5 MB) + `assets/bin/Data` موجودان.
+- رابط Unity Cloud: https://cloud.unity.com/organizations/11270744752452/projects/1daa3e59-d145-4bc5-ad8f-835c6deaf771/cloud-build/buildtargets/android-apk/builds/2/artifacts
+- رابط تنزيل (ZIP مؤقت): https://uploadkb.com/download7079.html
+
+GameCI (`unity-android-build.yml`) ما زال يحتاج ترخيص Unity (لم يُشغَّل).

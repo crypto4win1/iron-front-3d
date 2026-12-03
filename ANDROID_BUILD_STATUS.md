@@ -5,7 +5,7 @@
 > **مسار البناء الموصى به الآن: Unity Build Automation (Unity Cloud)** — ترخيص Unity مضمّن في الخدمة
 > فلا حاجة لأي سر ترخيص. الإعدادات خطوة بخطوة في [`UNITY_BUILD_AUTOMATION.md`](UNITY_BUILD_AUTOMATION.md)،
 > والتشغيل/التنزيل عبر `python3 tools/unity/uba.py`.
-> هذا المسار لم يُشغَّل بعد لأنه يحتاج تفويض حساب Unity Cloud (ربط GitHub + Service Account).
+> **شُغِّل وأنتج APK:** Build #1 (فشل: shader variants) → إصلاح → **Build #2 (نجاح)**. Target `android-apk`، branch `unity-urp-migration`، Unity 2022.3.62f3 (closest)، Builder OS Windows 11 24H2.
 
 ## 1) مشروع Unity URP
 
@@ -17,8 +17,8 @@
 | Workflow البناء | ✅ `.github/workflows/unity-android-build.yml` (push + workflow_dispatch + release) |
 | فحص المشروع بلا Unity | ✅ مهمة `validate` تشغّل `tools/unity/validate_project.py` (40 فحصاً) |
 | المخرج | `Builds/IronFront3D.apk` — APK وليس AAB (`androidExportType: androidPackage`) |
-| تحويل C# إلى APK | ❌ لم يحدث بعد — **Unity لم يبدأ البناء لعدم وجود ترخيص** (GameCI) أو حساب Unity Cloud (Build Automation) |
-| رسالة السجل الحقيقية | `Missing Unity License File and no Serial was found` (تشغيل سابق) |
+| تحويل C# إلى APK | ✅ **Build #2 نجح** (Unity Cloud Build Automation) — C# compile 20.65s (386 items)، Player/IL2CPP/Gradle OK |
+| رسالة السجل الحقيقية | Build #1: `Universal Render Pipeline/Lit has too many Shader variants (2359296)` — أُصلح (commit 974780b). Build #2: Succeeded. |
 
 الأسرار الحالية في المستودع: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` فقط.
 لا يوجد `UNITY_LICENSE` / `UNITY_SERIAL` / `UNITY_EMAIL` / `UNITY_PASSWORD`.
@@ -29,6 +29,22 @@ Unity لا يمكن تفعيله في CI دون ترخيص يملكه صاحب �
 
 تحقق البناء الآلي يرفض أي ملف لا يحتوي `lib/arm64-v8a/libil2cpp.so` و`assets/bin/Data`،
 أي أن بناء Unity لا يمكن الخلط بينه وبين بناء HTML القديم.
+
+## 4) Unity Build Automation — Build #2 (SUCCESS)
+
+| البند | القيمة |
+|---|---|
+| Build # | 2 |
+| Target | `android-apk` |
+| Branch | `unity-urp-migration` (commit `974780b`) |
+| Unity | 2022.3.62f3 (closest لـ 2022.3.20f1) |
+| Builder OS | Windows 11 24H2 |
+| Output | APK (ليس AAB) — `IronFront3D.apk` |
+| الحجم | 20.43 MiB (21,421,735 bytes) |
+| SHA256 | `02e2208b647e06ff447e550a8e1f29d35d4af9911825fa48cd99c6984177866b` |
+| التحقق | ✅ `lib/arm64-v8a/libil2cpp.so` (30.5 MB) + `assets/bin/Data` موجودان |
+| رابط تنزيل (مؤقت) | https://uploadkb.com/download7079.html (ZIP يحتوي APK) |
+| رابط Unity Cloud | https://cloud.unity.com/organizations/11270744752452/projects/1daa3e59-d145-4bc5-ad8f-835c6deaf771/cloud-build/buildtargets/android-apk/builds/2/artifacts |
 
 ## 2) APK القابل للتثبيت الآن (بدون ترخيص Unity)
 
