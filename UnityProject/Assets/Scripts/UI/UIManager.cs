@@ -124,7 +124,7 @@ namespace IronFront
             Btn(_menu, "SOLO", new Vector2(0f, 40f), new Vector2(560f, 110f), GameConfig.Gold, () => StartMode(MatchMode.Solo), GameConfig.Navy);
             Btn(_menu, "DUO", new Vector2(0f, -90f), new Vector2(560f, 110f), GameConfig.Blue, () => StartMode(MatchMode.Duo), Color.white);
             Btn(_menu, "SQUAD", new Vector2(0f, -220f), new Vector2(560f, 110f), GameConfig.Blue, () => StartMode(MatchMode.Squad), Color.white);
-            Txt(_menu, "v64  ·  Unity URP build", 22, new Color(0.7f, 0.75f, 0.8f), new Vector2(0f, -470f), new Vector2(1200f, 40f));
+            Txt(_menu, "v65  ·  Unity URP build", 22, new Color(0.7f, 0.75f, 0.8f), new Vector2(0f, -470f), new Vector2(1200f, 40f));
         }
 
         void BuildHud()

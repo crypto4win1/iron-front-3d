@@ -9,6 +9,8 @@
 > - `UIManager.Panel` يضبط `raycastTarget=false` (حتى لا تحجب الأزرار).
 > - `PerformanceManager` حماية من `QualitySettings` فارغة.
 > - requires a new Unity Cloud build (Build #5) to produce a new APK (v64).
+>
+> **v65 (compile fix):** Build #5 (v64) فشل في ترجمة C# بسبب `Prim.cs`: `key = ...` بدون إعلان متغير (CS0103). الإصلاح: `int key = ...`. تم также bump إلى v65. requires a new Unity Cloud build (Build #6) to produce a new APK (v65).
 
 > **مسار البناء الموصى به الآن: Unity Build Automation (Unity Cloud)** — ترخيص Unity مضمّن في الخدمة
 > فلا حاجة لأي سر ترخيص. الإعدادات خطوة بخطوة في [`UNITY_BUILD_AUTOMATION.md`](UNITY_BUILD_AUTOMATION.md)،

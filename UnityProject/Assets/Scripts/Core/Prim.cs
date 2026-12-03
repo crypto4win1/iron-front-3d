@@ -38,12 +38,12 @@ namespace IronFront
         public static Material Mat(Color c)
         {
             var cc = (Color32)c;
-            key = (cc.r << 24) | (cc.g << 16) | (cc.b << 8) | cc.a;
+            int key = (cc.r << 24) | (cc.g << 16) | (cc.b << 8) | cc.a;
 
             Material cached;
             if (_matCache.TryGetValue(key, out cached) && cached != null) return cached;
 
-            Material m;
+            Material m = null;
             var b = Base();
             if (b != null && b.shader != null)
             {
