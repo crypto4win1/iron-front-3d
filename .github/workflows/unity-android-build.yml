@@ -26,7 +26,14 @@ jobs:
         with:
           lfs: true
 
+      # The workflow also lives on main (for manual dispatch); skip cleanly there.
+      - name: Check Unity project present
+        id: check
+        run: |
+          if [ -d UnityProject ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; fi
+
       - name: Cache Unity Library
+        if: steps.check.outputs.present == 'true'
         uses: actions/cache@v4
         with:
           path: UnityProject/Library
@@ -35,6 +42,7 @@ jobs:
             Library-UnityProject-
 
       - name: Build Android APK (GameCI)
+        if: steps.check.outputs.present == 'true'
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -48,6 +56,7 @@ jobs:
           buildMethod: IronFront.EditorTools.ProjectSetup.BuildAndroidApk
 
       - name: Find APK
+        if: steps.check.outputs.present == 'true'
         id: find
         run: |
           set -euo pipefail
@@ -57,6 +66,7 @@ jobs:
           ls -l "$APK"
 
       - name: Upload APK artifact
+        if: steps.check.outputs.present == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: IronFront3D-apk
@@ -64,7 +74,7 @@ jobs:
           if-no-files-found: error
 
       - name: Attach APK to release
-        if: github.event_name == 'release'
+        if: steps.check.outputs.present == 'true' && github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
           files: ${{ steps.find.outputs.apk }}
