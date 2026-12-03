@@ -27,6 +27,7 @@ namespace IronFront
             BuildRegions(root, rnd, res);
             BuildRoads(root);
             BuildBridge(root);
+            BuildVehicles(root, rnd);
 
             float cx = 0f, cz = 0f;
             res.playerSpawn = new Vector3(cx, Height(cx, cz) + 2.5f, cz);
@@ -280,6 +281,29 @@ namespace IronFront
                     seg.transform.rotation = Quaternion.LookRotation(p - prev);
                 }
                 prev = p;
+            }
+        }
+
+        static void BuildVehicles(Transform root, System.Random rnd)
+        {
+            // Three vehicles per region: jeep, bike and boat (the boat spawns on the water line).
+            var spots = new Vector2[]
+            {
+                new Vector2(0f, 300f),
+                new Vector2(-650f, -300f),
+                new Vector2(620f, -420f),
+                new Vector2(-320f, 520f),
+                new Vector2(0f, -650f)
+            };
+            for (int i = 0; i < spots.Length; i++)
+            {
+                for (int k = 0; k < 3; k++)
+                {
+                    float x = spots[i].x + R(rnd, -80f, 80f);
+                    float z = spots[i].y + R(rnd, -80f, 80f);
+                    float y = Mathf.Max(Height(x, z), GameConfig.WaterLevel + 0.5f) + 0.2f;
+                    Vehicle.Spawn(root, new Vector3(x, y, z), (VehicleKind)((i + k) % 3));
+                }
             }
         }
 

@@ -21,9 +21,32 @@ namespace IronFront
             }
         }
 
+        static Material _base;
+
+        /// <summary>
+        /// Base material authored in Assets/Resources/Materials/IF_Lit.mat. Using a real
+        /// asset keeps the URP Lit shader inside the build (it can never be stripped).
+        /// </summary>
+        static Material Base()
+        {
+            if (_base == null) _base = Resources.Load<Material>("Materials/IF_Lit");
+            return _base;
+        }
+
         public static Material Mat(Color c)
         {
-            var m = new Material(Lit) { color = c };
+            var b = Base();
+            if (b != null && b.shader != null)
+            {
+                var copy = new Material(b.shader);
+                copy.CopyPropertiesFromMaterial(b);
+                copy.color = c;
+                if (copy.HasProperty("_BaseColor")) copy.SetColor("_BaseColor", c);
+                return copy;
+            }
+            var m = new Material(Lit);
+            m.color = c;
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
             return m;
         }
 

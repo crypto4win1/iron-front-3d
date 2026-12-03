@@ -1,15 +1,24 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace IronFront
 {
-    /// <summary>Owns match lifecycle: spawn world, player, bots, systems; track alive count.</summary>
+    /// <summary>
+    /// Owns the match lifecycle: spawn the procedural world, the player, the 49 bots
+    /// and every gameplay system, and drive the Loading → MainMenu → MainGame flow.
+    /// </summary>
     public class GameManager : MonoBehaviour
     {
         public static GameManager I;
 
+        [Header("World")]
+        public int WorldSeed = 1337;
+
         public MatchState State = MatchState.Menu;
+        public MatchMode PendingMode = MatchMode.Solo;
         public MatchMode Mode = MatchMode.Solo;
+
         public PlayerController Player;
         public Transform WorldRoot;
         public int AliveCount;
@@ -19,10 +28,37 @@ namespace IronFront
 
         void Awake()
         {
+            if (I != null && I != this) { Destroy(gameObject); return; }
             I = this;
             Application.targetFrameRate = 60;
             Screen.orientation = ScreenOrientation.LandscapeLeft;
             SaveSystem.Load();
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        void OnDestroy()
+        {
+            if (I != this) return;
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            I = null;
+        }
+
+        void Start()
+        {
+            if (SceneManager.GetActiveScene().name == "MainGame") StartMatch(PendingMode);
+        }
+
+        void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.name == "MainGame") StartMatch(PendingMode);
+            else if (scene.name == "MainMenu" && State != MatchState.Menu) ReturnToMenu();
+        }
+
+        /// <summary>Loads a build-scene by name, degrading gracefully if it is absent.</summary>
+        public void LoadScene(string sceneName)
+        {
+            if (Application.CanStreamedLevelBeLoaded(sceneName)) SceneManager.LoadScene(sceneName);
+            else if (sceneName == "MainGame") StartMatch(PendingMode);
         }
 
         public void StartMatch(MatchMode mode)
@@ -32,14 +68,13 @@ namespace IronFront
             MatchTime = 0f;
             AliveCount = GameConfig.TotalFighters;
 
-            foreach (var g in _world) if (g != null) Destroy(g);
-            _world.Clear();
+            ClearWorld();
 
             var world = new GameObject("World");
             WorldRoot = world.transform;
             _world.Add(world);
 
-            var map = MapGenerator.Build(WorldRoot, 1337);
+            var map = MapGenerator.Build(WorldRoot, WorldSeed);
 
             // Player
             var pgo = new GameObject("Player");
@@ -49,17 +84,7 @@ namespace IronFront
             Player = pgo.AddComponent<PlayerController>();
             pgo.AddComponent<PlayerCombat>();
 
-            // Camera
-            var camGo = new GameObject("PlayerCamera");
-            camGo.transform.SetParent(WorldRoot, false);
-            var cam = camGo.AddComponent<Camera>();
-            cam.fieldOfView = 65f;
-            cam.nearClipPlane = 0.1f;
-            cam.farClipPlane = 2500f;
-            cam.depth = 5;
-            camGo.tag = "MainCamera";
-            var camRig = camGo.AddComponent<PlayerCamera>();
-            camRig.Target = Player.transform;
+            SetupCamera();
 
             // Systems
             var loot = new GameObject("Loot");
@@ -86,19 +111,53 @@ namespace IronFront
             if (MobileInput.I != null) MobileInput.I.Enable(true);
         }
 
+        void SetupCamera()
+        {
+            Camera cam = Camera.main;
+            GameObject camGo;
+            if (cam == null)
+            {
+                camGo = new GameObject("PlayerCamera");
+                cam = camGo.AddComponent<Camera>();
+                camGo.tag = "MainCamera";
+                camGo.AddComponent<AudioListener>();
+            }
+            else
+            {
+                camGo = cam.gameObject;
+            }
+
+            cam.fieldOfView = 65f;
+            cam.nearClipPlane = 0.1f;
+            cam.farClipPlane = 2500f;
+            cam.depth = 5;
+
+            var rig = camGo.GetComponent<PlayerCamera>();
+            if (rig == null) rig = camGo.AddComponent<PlayerCamera>();
+            rig.Target = Player != null ? Player.transform : null;
+            rig.Distance = 5.5f;
+            rig.Height = 2.2f;
+        }
+
         void Update()
         {
             if (State == MatchState.Playing) MatchTime += Time.deltaTime;
+        }
+
+        void ClearWorld()
+        {
+            for (int i = 0; i < _world.Count; i++)
+                if (_world[i] != null) Destroy(_world[i]);
+            _world.Clear();
+            Player = null;
+            WorldRoot = null;
         }
 
         public void NotifyBotDead()
         {
             AliveCount--;
             if (UIManager.I != null) UIManager.I.RefreshAlive(AliveCount);
-            if (AliveCount <= 1 && State == MatchState.Playing)
-            {
-                EndMatch(true);
-            }
+            if (AliveCount <= 1 && State == MatchState.Playing) EndMatch(true);
         }
 
         public void EndMatch(bool win)
@@ -106,8 +165,22 @@ namespace IronFront
             if (State != MatchState.Playing) return;
             State = MatchState.Results;
             if (MobileInput.I != null) MobileInput.I.Enable(false);
-            if (win) SaveSystem.AddCoins(200);
+            if (win) { SaveSystem.AddCoins(200); SaveSystem.AddXp(120); }
             if (UIManager.I != null) UIManager.I.ShowResults(win);
+        }
+
+        public void ReturnToMenu()
+        {
+            ClearWorld();
+            State = MatchState.Menu;
+            if (MobileInput.I != null) MobileInput.I.Enable(false);
+            if (UIManager.I != null) UIManager.I.ShowMenu();
+        }
+
+        public void BackToLobby()
+        {
+            ReturnToMenu();
+            LoadScene("MainMenu");
         }
     }
 }

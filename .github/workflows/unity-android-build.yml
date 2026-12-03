@@ -1,27 +1,33 @@
 name: Unity Android Build
 
-# كل شيء هنا يعمل على خوادم GitHub فقط — لا حاجة لجهاز كمبيوتر ولا لتثبيت Unity.
+# Builds the real Unity URP project in UnityProject/ on GitHub's servers.
+# Nothing here needs a computer, Unity Hub or a local install.
 #
-#   preflight    : يفحص ماذا يستطيع المستودع بناءه (وجود مشروع Unity + وجود ترخيص Unity).
-#   unity-apk    : يبني مشروع Unity URP عبر GameCI وينتج IronFront3D-unity.apk.
-#                  يحتاج أسرار ترخيص Unity، و«يتخطى» (لا يفشل) عند غيابها.
-#                  Unity لا يمكن تفعيله دون ترخيص المالك، وهذا الـworkflow لا يتجاوزه أبداً.
-#   android-apk  : ينتج دائماً APK موقّعاً قابلاً للتثبيت على الهاتف من مجلد project/
-#                  باستخدام Android SDK على الـrunner، يرفعه كـArtifact و(عند الإصدار)
-#                  كأصل في GitHub Release.
+#   validate   : static project check (runs always, no Unity needed) + license detection.
+#   unity-apk  : GameCI builds UnityProject → Builds/IronFront3D.apk (APK, not AAB),
+#                uploads it as an Artifact and attaches it to a GitHub Release.
+#                Unity cannot be activated without the owner's licence, so this job is
+#                SKIPPED (not failed) when no licence secret exists. It never bypasses
+#                Unity licensing.
+#
+# The legacy HTML/WebView APK is built by the separate workflow .github/workflows/apk.yml
+# from project/. It is never counted as the Unity build.
 
 on:
   push:
     branches: [ main, unity-urp-migration ]
     paths:
       - 'UnityProject/**'
-      - 'project/**'
-      - 'apkmod/**'
+      - 'tools/unity/**'
       - '.github/workflows/unity-android-build.yml'
+  pull_request:
+    paths:
+      - 'UnityProject/**'
+      - 'tools/unity/**'
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "وسم إصدار موجود لإرفاق APK به (مثال: v61) - اتركه فارغاً للاكتفاء بالـArtifact"
+        description: "وسم إصدار موجود لإرفاق APK Unity به (مثال: v62) - اتركه فارغاً للاكتفاء بالـArtifact"
         required: false
         default: ""
   release:
@@ -34,19 +40,29 @@ concurrency:
   group: unity-android-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  UNITY_VERSION: "2022.3.20f1"
+
 jobs:
-  preflight:
-    name: Preflight (Unity project + license)
+  validate:
+    name: Validate Unity project (no Unity needed)
     runs-on: ubuntu-latest
     outputs:
-      unity: ${{ steps.detect.outputs.unity }}
-      license: ${{ steps.detect.outputs.license }}
-      version_code: ${{ steps.detect.outputs.version_code }}
-      version_name: ${{ steps.detect.outputs.version_name }}
+      license: ${{ steps.license.outputs.license }}
     steps:
       - uses: actions/checkout@v4
 
-      - id: detect
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Static Unity project validation
+        run: |
+          set -euo pipefail
+          python3 tools/unity/validate_project.py
+
+      - name: Detect Unity license
+        id: license
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
@@ -54,38 +70,31 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ -f UnityProject/ProjectSettings/ProjectVersion.txt ]; then
-            echo "unity=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "unity=false" >> "$GITHUB_OUTPUT"
-          fi
           if [ -n "${UNITY_LICENSE:-}" ] || { [ -n "${UNITY_SERIAL:-}" ] && [ -n "${UNITY_EMAIL:-}" ] && [ -n "${UNITY_PASSWORD:-}" ]; }; then
             echo "license=true" >> "$GITHUB_OUTPUT"
+            echo "| ترخيص Unity | ✅ موجود |" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "license=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "## ⚠️ مشروع Unity جاهز، لكن لا يوجد ترخيص Unity"
+              echo ""
+              echo "فحص المشروع نجح (URP + المشاهد + السكربتات + الإعدادات كلها سليمة)."
+              echo "بناء Unity لا يمكن تشغيله بدون ترخيص المالك، ولم يتم تجاوز الترخيص."
+              echo ""
+              echo "لتشغيل البناء: أضف \`UNITY_LICENSE\` (أو \`UNITY_SERIAL\`+\`UNITY_EMAIL\`+\`UNITY_PASSWORD\`) في Settings → Secrets ثم أعد تشغيل هذا الـworkflow."
+              echo ""
+              echo "| المهمة | الحالة |"
+              echo "|---|---|"
+              echo "| فحص مشروع Unity | ✅ نجح |"
+              echo "| بناء APK من Unity | ⏭️ متخطّى (لا ترخيص) |"
+              echo "| APK القديم من project/ | يُبنى في workflow منفصل: apk.yml |"
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
-          CODE=$(python3 -c "import json;print(json.load(open('project/version.json'))['code'])")
-          echo "version_code=$CODE" >> "$GITHUB_OUTPUT"
-          echo "version_name=${CODE}.0" >> "$GITHUB_OUTPUT"
-
-          {
-            echo "## نتيجة الفحص"
-            echo ""
-            echo "| العنصر | الحالة |"
-            echo "|---|---|"
-            echo "| مشروع Unity في المستودع | $([ -f UnityProject/ProjectSettings/ProjectVersion.txt ] && echo '✅ موجود' || echo '❌ غير موجود') |"
-            echo "| ترخيص Unity في الأسرار | $( [ -n "${UNITY_LICENSE:-}" ] && echo '✅ UNITY_LICENSE' || ([ -n "${UNITY_SERIAL:-}" ] && echo '✅ UNITY_SERIAL' || echo '❌ غير مضاف') ) |"
-            echo "| إصدار APK من project/ | v${CODE} |"
-            echo ""
-            if [ -z "${UNITY_LICENSE:-}" ] && [ -z "${UNITY_SERIAL:-}" ]; then
-              echo "> **ملاحظة:** بدون أسرار ترخيص Unity يتم تخطي مهمة Unity تلقائياً، وتُبنى مهمة \`android-apk\` فتُخرج APK قابلاً للتثبيت. أضف \`UNITY_LICENSE\` (أو \`UNITY_SERIAL\`+\`UNITY_EMAIL\`+\`UNITY_PASSWORD\`) من Settings → Secrets لتشغيل بناء Unity."
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
 
   unity-apk:
     name: Build Unity URP APK (GameCI)
-    needs: preflight
-    if: needs.preflight.outputs.unity == 'true' && needs.preflight.outputs.license == 'true'
+    needs: validate
+    if: needs.validate.outputs.license == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -96,8 +105,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: UnityProject/Library
-          key: Library-UnityProject-${{ hashFiles('UnityProject/Assets/**', 'UnityProject/Packages/**', 'UnityProject/ProjectSettings/**') }}
+          key: Library-UnityProject-${{ env.UNITY_VERSION }}-${{ hashFiles('UnityProject/Assets/**', 'UnityProject/Packages/**', 'UnityProject/ProjectSettings/**') }}
           restore-keys: |
+            Library-UnityProject-${{ env.UNITY_VERSION }}-
             Library-UnityProject-
 
       - name: Build Android APK (GameCI)
@@ -109,112 +119,71 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           projectPath: UnityProject
-          unityVersion: 2022.3.20f1
+          unityVersion: ${{ env.UNITY_VERSION }}
           targetPlatform: Android
           androidExportType: androidPackage
+          androidKeystoreBase64: ${{ secrets.KEYSTORE_BASE64 }}
+          androidKeystorePass: ${{ secrets.KEYSTORE_PASSWORD }}
+          androidKeyaliasName: ${{ secrets.KEY_ALIAS }}
+          androidKeyaliasPass: ${{ secrets.KEY_PASSWORD }}
           buildMethod: IronFront.EditorTools.ProjectSetup.BuildAndroidApk
 
-      - name: Find Unity APK
-        id: find
+      - name: Collect IronFront3D.apk
+        id: apk
         run: |
           set -euo pipefail
-          APK=$(find . -name '*.apk' -type f -not -path './apkmod/*' | head -n 1)
-          if [ -z "$APK" ]; then echo "::error::لم يُنتج Unity أي APK"; exit 1; fi
-          echo "apk=$APK" >> "$GITHUB_OUTPUT"
-          ls -l "$APK"
+          SRC="$(find . -name '*.apk' -type f -not -path './apkmod/*' -not -path './project/*' | head -n 1)"
+          if [ -z "$SRC" ]; then
+            echo "::error::لم ينتج Unity أي APK"
+            exit 1
+          fi
+          mkdir -p Builds
+          cp "$SRC" Builds/IronFront3D.apk
+          SIZE=$(stat -c%s Builds/IronFront3D.apk)
+          echo "apk=Builds/IronFront3D.apk" >> "$GITHUB_OUTPUT"
+          echo "size=$SIZE" >> "$GITHUB_OUTPUT"
+          echo "Unity APK: $SRC → Builds/IronFront3D.apk ($SIZE bytes)"
+
+      - name: Verify the APK is a real Unity build
+        env:
+          APK: ${{ steps.apk.outputs.apk }}
+          SIZE: ${{ steps.apk.outputs.size }}
+        run: |
+          set -euo pipefail
+          if [ "$SIZE" -lt 3000000 ]; then
+            echo "::error::APK حجمه غير منطقي لبناء Unity: $SIZE بايت"
+            exit 1
+          fi
+          # A Unity APK always carries the IL2CPP/libil2cpp payload and UnityPlayer.
+          unzip -l "$APK" | grep -E 'lib/arm64-v8a/(libil2cpp|libunity)\.so' \
+            || { echo "::error::APK لا يحتوي مكتبات Unity (libil2cpp) — ليس بناء Unity"; exit 1; }
+          unzip -l "$APK" | grep -q 'assets/bin/Data' \
+            || { echo "::error::APK لا يحتوي assets/bin/Data — ليس بناء Unity"; exit 1; }
+          {
+            echo "## ✅ Unity APK جاهز"
+            echo ""
+            echo "- الملف: \`Builds/IronFront3D.apk\`"
+            echo "- الحجم: $SIZE بايت"
+            echo "- يحتوي \`libil2cpp.so\` و\`assets/bin/Data\` (بناء Unity حقيقي)"
+            echo "- الحزمة: \`com.ironfront.game\`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload Unity APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: IronFront3D-unity-apk
-          path: ${{ steps.find.outputs.apk }}
+          path: Builds/IronFront3D.apk
           if-no-files-found: error
 
-  android-apk:
-    name: Build installable signed APK (no Unity license needed)
-    needs: preflight
-    runs-on: ubuntu-latest
-    env:
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Install Android SDK packages
-        run: |
-          set -euo pipefail
-          SDKMANAGER="$(ls -d "$ANDROID_SDK_ROOT"/cmdline-tools/*/bin/sdkmanager | head -1)"
-          echo "using $SDKMANAGER"
-          yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
-
-      - name: Restore signing key
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        run: |
-          if [ -n "${KEYSTORE_BASE64:-}" ]; then
-            printf '%s' "$KEYSTORE_BASE64" | base64 -d > apkmod/ironfront.jks
-            echo "keystore restored from secret"
-          else
-            echo "::warning::KEYSTORE_BASE64 غير مضاف - سيُنشأ مفتاح توقيع مؤقت."
-          fi
-
-      - name: Build signed APK
-        env:
-          APP_VERSION_CODE: ${{ needs.preflight.outputs.version_code }}
-          APP_VERSION_NAME: ${{ needs.preflight.outputs.version_name }}
-          APK_NAME: IronFront3D.apk
-          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          chmod +x apkmod/build.sh
-          ./apkmod/build.sh
-          ls -l "apkmod/$APK_NAME"
-
-      - name: Verify APK (package, version, signature)
-        run: |
-          set -euo pipefail
-          BT="$ANDROID_SDK_ROOT/build-tools/34.0.0"
-          APK=apkmod/IronFront3D.apk
-          echo "--- badging ---"
-          "$BT/aapt2" dump badging "$APK" | grep -E "^(package|application-label|launchable-activity|sdkVersion|targetSdkVersion|native-code)" || true
-          echo "--- signature ---"
-          "$BT/apksigner" verify --print-certs "$APK" | head -5
-          SIZE=$(stat -c%s "$APK")
-          PKG=$("$BT/aapt2" dump badging "$APK" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
-          if [ "$PKG" != "com.ironfront.game" ]; then echo "::error::package=\$PKG"; exit 1; fi
-          if [ "$SIZE" -lt 1000000 ]; then echo "::error::APK حجمه غير منطقي: $SIZE"; exit 1; fi
-          {
-            echo "## ✅ APK جاهز"
-            echo ""
-            echo "- الحزمة: \`$PKG\`"
-            echo "- الإصدار: v${{ needs.preflight.outputs.version_code }}"
-            echo "- الحجم: $SIZE بايت"
-            echo "- التوقيع: تحقّق ناجح عبر apksigner"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: IronFront3D-apk
-          path: apkmod/IronFront3D.apk
-          if-no-files-found: error
-
-      - name: Attach APK to release
+      - name: Attach Unity APK to release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
         run: |
           set -euo pipefail
           if [ -z "${TAG:-}" ]; then
-            echo "لا يوجد وسم إصدار لهذا التشغيل - تم الاكتفاء بالـArtifact."
+            echo "لا يوجد وسم إصدار لهذا التشغيل — تم الاكتفاء بالـArtifact."
             exit 0
           fi
-          gh release upload "$TAG" apkmod/IronFront3D.apk --clobber
-          echo "أُرفق APK بالإصدار $TAG"
+          gh release upload "$TAG" Builds/IronFront3D.apk --clobber
+          echo "أُرفق APK Unity بالإصدار $TAG"

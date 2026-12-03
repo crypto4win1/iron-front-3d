@@ -6,30 +6,40 @@
 
 | البند | الحالة |
 |---|---|
-| مشروع Unity في المستودع | ✅ `UnityProject/` (22 ملف C# + Editor + URP 14.0.8 + Unity 2022.3.20f1) |
+| مشروع Unity في المستودع | ✅ `UnityProject/` — 24 سكربت C# + 3 مشاهد + 6 Prefabs + 13 مادة + URP Asset/Renderer + 7 ملفات ProjectSettings |
+| إصدار Unity / URP | `2022.3.20f1` / URP `14.0.8` |
+| ربط URP | ✅ `GraphicsSettings` + كل مستويات `QualitySettings` تشير إلى `Assets/Settings/URP-Asset.asset` |
 | Workflow البناء | ✅ `.github/workflows/unity-android-build.yml` (push + workflow_dispatch + release) |
-| المخرج | `IronFront3D.apk` — APK وليس AAB (`androidExportType: androidPackage`) |
+| فحص المشروع بلا Unity | ✅ مهمة `validate` تشغّل `tools/unity/validate_project.py` (39 فحصاً) |
+| المخرج | `Builds/IronFront3D.apk` — APK وليس AAB (`androidExportType: androidPackage`) |
 | تحويل C# إلى APK | ❌ لم يحدث بعد — **Unity لم يبدأ البناء لعدم وجود ترخيص** |
-| رسالة السجل الحقيقية | `Missing Unity License File and no Serial was found` |
+| رسالة السجل الحقيقية | `Missing Unity License File and no Serial was found` (تشغيل سابق) |
 
 الأسرار الحالية في المستودع: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` فقط.
 لا يوجد `UNITY_LICENSE` / `UNITY_SERIAL` / `UNITY_EMAIL` / `UNITY_PASSWORD`.
 
 Unity لا يمكن تفعيله في CI دون ترخيص يملكه صاحب الحساب، ولا يجوز تجاوزه تقنياً أو قانونياً.
-بمجرد إضافة `UNITY_LICENSE` (أو `UNITY_SERIAL`+`UNITY_EMAIL`+`UNITY_PASSWORD`) تصبح مهمة `unity-apk`
-تعمل تلقائياً، وتظهر أخطاء الترجمة إن وُجدت ويتم إصلاحها من سجلات التشغيل.
+بمجرد إضافة `UNITY_LICENSE` (أو `UNITY_SERIAL`+`UNITY_EMAIL`+`UNITY_PASSWORD`) تعمل مهمة
+`unity-apk` تلقائياً، وتظهر أخطاء الترجمة إن وُجدت ويتم إصلاحها من سجلات التشغيل.
+
+تحقق البناء الآلي يرفض أي ملف لا يحتوي `lib/arm64-v8a/libil2cpp.so` و`assets/bin/Data`،
+أي أن بناء Unity لا يمكن الخلط بينه وبين بناء HTML القديم.
 
 ## 2) APK القابل للتثبيت الآن (بدون ترخيص Unity)
 
-نفس الـworkflow يحتوي مهمة `android-apk` التي تبني APK موقّعاً من `project/` عبر Android SDK على الـrunner:
+البناء القديم من `project/` يعمل في workflow **منفصل**: `.github/workflows/apk.yml`
+(لم يعد جزءاً من workflow الـUnity):
 
 - الحزمة: `com.ironfront.game`
 - التوقيع: `apksigner` (مفتاح من أسرار المستودع)
 - التحميل الدائم: `https://github.com/crypto4win1/iron-front-3d/releases/latest/download/IronFront3D.apk`
 
-هذا APK تشغيله حقيقي على الهاتف، لكنه **ليس** ناتج مشروع Unity — هو نسخة اللعبة الحالية معدّة كتطبيق Android.
+هذا APK تشغيله حقيقي على الهاتف، لكنه **ليس** ناتج مشروع Unity — هو نسخة اللعبة الحالية
+معدّة كتطبيق Android.
 
-## 3) التحقق من الصحة داخل الـworkflow
+## 3) التحقق
 
-كل تشغيل يتحقق آلياً من: وجود الملف، الحزمة `com.ironfront.game`، حجم منطقي (> 1MB)، وتوقيع صالح عبر
-`apksigner verify`، ويُظهر النتيجة في ملخص التشغيل (Summary).
+- محلياً: `python3 tools/unity/validate_project.py` → 39 نجاح / 0 خطأ.
+- في CI: مهمة `validate` تعيد نفس الفحص في كل push يلمس `UnityProject/**` أو `tools/unity/**`.
+- لا يمكن التحقق من ترجمة C# أو من فتح المشاهد داخل Unity Editor دون ترخيص Unity؛
+  سيحدث ذلك في أول تشغيل لـ`unity-apk` بعد إضافة الترخيص.

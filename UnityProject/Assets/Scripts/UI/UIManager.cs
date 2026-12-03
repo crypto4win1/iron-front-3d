@@ -165,12 +165,20 @@ namespace IronFront
             _results = p.rectTransform;
             _resultTitle = Txt(_results, "VICTORY", 90, GameConfig.Gold, new Vector2(0f, 180f), new Vector2(1400f, 140f));
             _resultBody = Txt(_results, "", 34, Color.white, new Vector2(0f, 20f), new Vector2(1400f, 200f));
-            Btn(_results, "RETURN TO MENU", new Vector2(0f, -220f), new Vector2(640f, 110f), GameConfig.Gold, ShowMenu, GameConfig.Navy);
+            Btn(_results, "RETURN TO MENU", new Vector2(0f, -220f), new Vector2(640f, 110f), GameConfig.Gold, BackToLobby, GameConfig.Navy);
         }
 
         void StartMode(MatchMode mode)
         {
-            if (GameManager.I != null) GameManager.I.StartMatch(mode);
+            if (GameManager.I == null) return;
+            GameManager.I.PendingMode = mode;
+            GameManager.I.LoadScene("MainGame");
+        }
+
+        void BackToLobby()
+        {
+            if (GameManager.I != null) GameManager.I.BackToLobby();
+            else ShowMenu();
         }
 
         public void ShowMenu()
@@ -193,7 +201,9 @@ namespace IronFront
             if (_results != null) _results.gameObject.SetActive(true);
             if (_hud != null) _hud.gameObject.SetActive(false);
             if (_resultTitle != null) { _resultTitle.text = win ? "VICTORY" : "DEFEAT"; _resultTitle.color = win ? GameConfig.Gold : GameConfig.Red; }
-            if (_resultBody != null) _resultBody.text = win ? "Winner winner. +200 coins." : "You were eliminated. Try again.";
+            if (_resultBody != null) _resultBody.text = win
+                ? "Winner winner. +200 coins, +120 XP. Survived " + Mathf.RoundToInt(GameManager.I != null ? GameManager.I.MatchTime : 0f) + "s."
+                : "You were eliminated. Try again.";
         }
 
         public void SetHealth(int hp, int armor)

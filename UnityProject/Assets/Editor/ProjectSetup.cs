@@ -1,7 +1,9 @@
 #if UNITY_EDITOR
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
-using UnityEditor.SceneManagement;
+using UnityEditor.Build.Reporting;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -9,13 +11,25 @@ using UnityEngine.Rendering.Universal;
 namespace IronFront.EditorTools
 {
     /// <summary>
-    /// One-shot editor configuration used both interactively and by CI:
-    /// creates the URP asset, an empty boot scene, and Android player settings,
-    /// then exposes BuildAndroidApk() for GameCI's custom buildMethod.
+    /// Configures the committed Unity project (URP, quality, Android player settings,
+    /// build scenes, material repair) and exposes BuildAndroidApk() for GameCI's
+    /// custom buildMethod. Runs on editor load and before every CI build, so the
+    /// committed ProjectSettings files and the build always agree.
     /// </summary>
     [InitializeOnLoad]
     public static class ProjectSetup
     {
+        const string SettingsDir = "Assets/Settings";
+        const string PipelinePath = SettingsDir + "/URP-Asset.asset";
+        const string RendererPath = SettingsDir + "/URP-Renderer.asset";
+
+        static readonly string[] BuildScenes =
+        {
+            "Assets/Scenes/Loading.unity",
+            "Assets/Scenes/MainMenu.unity",
+            "Assets/Scenes/MainGame.unity"
+        };
+
         static ProjectSetup()
         {
             EditorApplication.delayCall += Configure;
@@ -27,10 +41,14 @@ namespace IronFront.EditorTools
             try
             {
                 ConfigurePlayer();
-                EnsureScene();
-                EnsureURP();
+                var urp = EnsureURP();
+                ConfigureQuality(urp);
+                EnsureScenes();
+                RepairMaterials();
                 AssetDatabase.SaveAssets();
-                Debug.Log("[IRON FRONT] Project configured.");
+                Debug.Log("[IRON FRONT] Project configured. URP = " +
+                          (urp != null ? urp.name : "MISSING") +
+                          ", quality levels = " + QualitySettings.names.Length);
             }
             catch (System.Exception e)
             {
@@ -42,9 +60,9 @@ namespace IronFront.EditorTools
         {
             PlayerSettings.companyName = "Crypto4Win";
             PlayerSettings.productName = "IRON FRONT 3D";
-            PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.ironfront.game");
-            PlayerSettings.bundleVersion = "62.0";
-            PlayerSettings.Android.bundleVersionCode = 62;
+            PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, GameConfig.PackageId);
+            PlayerSettings.bundleVersion = GameConfig.VersionName;
+            PlayerSettings.Android.bundleVersionCode = GameConfig.VersionCode;
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
             PlayerSettings.allowedAutorotateToPortrait = false;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
@@ -55,54 +73,168 @@ namespace IronFront.EditorTools
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
+            PlayerSettings.Android.forceInternetPermission = false;
+            PlayerSettings.Android.forceSDCardPermission = false;
             EditorUserBuildSettings.buildAppBundle = false;
         }
 
-        static void EnsureScene()
+        static UniversalRenderPipelineAsset EnsureURP()
         {
-            Directory.CreateDirectory("Assets/Scenes");
-            const string path = "Assets/Scenes/Boot.unity";
-            if (!File.Exists(path))
+            Directory.CreateDirectory(SettingsDir);
+
+            var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath);
+            if (renderer == null)
             {
-                var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-                EditorSceneManager.SaveScene(scene, path);
+                renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
+                renderer.name = "URP-Renderer";
+                AssetDatabase.CreateAsset(renderer, RendererPath);
+                Debug.Log("[IRON FRONT] Created " + RendererPath);
             }
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(path, true) };
+
+            var urp = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(PipelinePath);
+            if (urp == null)
+            {
+                urp = UniversalRenderPipelineAsset.Create(renderer);
+                urp.name = "URP-Asset";
+                AssetDatabase.CreateAsset(urp, PipelinePath);
+                Debug.Log("[IRON FRONT] Created " + PipelinePath);
+            }
+
+            Tune(urp);
+
+            if (GraphicsSettings.defaultRenderPipeline != urp)
+            {
+                GraphicsSettings.defaultRenderPipeline = urp;
+                Debug.Log("[IRON FRONT] Linked GraphicsSettings → " + PipelinePath);
+            }
+
+            AssetDatabase.SaveAssets();
+            return urp;
         }
 
-        static void EnsureURP()
+        static void Tune(UniversalRenderPipelineAsset urp)
         {
-            if (GraphicsSettings.defaultRenderPipeline is UniversalRenderPipelineAsset) return;
-            Directory.CreateDirectory("Assets/Settings");
-            var rd = ScriptableObject.CreateInstance<UniversalRendererData>();
-            rd.name = "URP-Renderer";
-            AssetDatabase.CreateAsset(rd, "Assets/Settings/URP-Renderer.asset");
-            var urp = UniversalRenderPipelineAsset.Create(rd);
-            urp.name = "URP-Asset";
-            AssetDatabase.CreateAsset(urp, "Assets/Settings/URP-Asset.asset");
-            GraphicsSettings.defaultRenderPipeline = urp;
-            QualitySettings.renderPipeline = urp;
+            var so = new SerializedObject(urp);
+            SetInt(so, "m_MSAA", 4);
+            SetFloat(so, "m_RenderScale", 0.9f);
+            SetInt(so, "m_MainLightShadowmapResolution", 1024);
+            SetFloat(so, "m_ShadowDistance", 110f);
+            SetInt(so, "m_ShadowCascadeCount", 2);
+            SetBool(so, "m_SoftShadowsSupported", true);
+            SetBool(so, "m_SupportsHDR", false);
+            SetInt(so, "m_AdditionalLightsRenderingMode", 0);
+            SetInt(so, "m_UseAdaptivePerformance", 1);
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        /// <summary>GameCI buildMethod entry point — creates everything, then builds the APK.</summary>
+        static void SetInt(SerializedObject so, string name, int value)
+        {
+            var p = so.FindProperty(name);
+            if (p != null) p.intValue = value;
+        }
+
+        static void SetFloat(SerializedObject so, string name, float value)
+        {
+            var p = so.FindProperty(name);
+            if (p != null) p.floatValue = value;
+        }
+
+        static void SetBool(SerializedObject so, string name, bool value)
+        {
+            var p = so.FindProperty(name);
+            if (p != null) p.boolValue = value;
+        }
+
+        static void ConfigureQuality(UniversalRenderPipelineAsset urp)
+        {
+            if (urp == null) return;
+            int levels = QualitySettings.names.Length;
+            if (levels <= 0) return;
+
+            for (int i = 0; i < levels; i++)
+            {
+                QualitySettings.SetQualityLevel(i, false);
+                QualitySettings.renderPipeline = urp;
+                QualitySettings.vSyncCount = 0;
+                QualitySettings.shadowDistance = i == 0 ? 30f : (i == 1 ? 70f : 110f);
+                QualitySettings.antiAliasing = i == 0 ? 0 : 2;
+            }
+
+            QualitySettings.SetQualityLevel(Mathf.Min(1, levels - 1), false);
+            Application.targetFrameRate = 60;
+        }
+
+        static void EnsureScenes()
+        {
+            var wanted = BuildScenes.Where(File.Exists).ToArray();
+            if (wanted.Length == 0) return;
+
+            bool same = EditorBuildSettings.scenes.Length == wanted.Length;
+            if (same)
+            {
+                for (int i = 0; i < wanted.Length; i++)
+                {
+                    if (EditorBuildSettings.scenes[i].path != wanted[i]) { same = false; break; }
+                }
+            }
+
+            if (!same)
+            {
+                EditorBuildSettings.scenes = wanted
+                    .Select(p => new EditorBuildSettingsScene(p, true))
+                    .ToArray();
+                Debug.Log("[IRON FRONT] Build scenes = " + string.Join(", ", wanted));
+            }
+        }
+
+        static void RepairMaterials()
+        {
+            var lit = Shader.Find("Universal Render Pipeline/Lit");
+            if (lit == null) return;
+
+            foreach (var guid in AssetDatabase.FindAssets("t:Material", new[] { "Assets" }))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (mat == null) continue;
+                if (mat.shader == null || mat.shader.name == "Hidden/InternalErrorShader")
+                {
+                    mat.shader = lit;
+                    EditorUtility.SetDirty(mat);
+                    Debug.Log("[IRON FRONT] Repaired URP Lit shader on " + path);
+                }
+            }
+        }
+
+        /// <summary>GameCI buildMethod entry point.</summary>
         public static void BuildAndroidApk()
         {
             Configure();
+
+            var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToList();
+            if (scenes.Count == 0) scenes.Add("Assets/Scenes/MainGame.unity");
+
             string outDir = Path.Combine(Directory.GetCurrentDirectory(), "Builds");
             Directory.CreateDirectory(outDir);
             string outPath = Path.Combine(outDir, "IronFront3D.apk");
+
             var opts = new BuildPlayerOptions
             {
-                scenes = new[] { "Assets/Scenes/Boot.unity" },
+                scenes = scenes.ToArray(),
                 locationPathName = outPath,
                 target = BuildTarget.Android,
+                targetGroup = BuildTargetGroup.Android,
                 options = BuildOptions.None
             };
+
             var report = BuildPipeline.BuildPlayer(opts);
-            if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
-                throw new System.Exception("Android build failed: " + report.summary.result +
-                                           " (" + report.summary.totalErrors + " errors)");
-            Debug.Log("[IRON FRONT] APK written to " + outPath);
+            var summary = report.summary;
+            Debug.Log("[IRON FRONT] Build " + summary.result + ", scenes = " + scenes.Count +
+                      ", size = " + summary.totalSize + " bytes, errors = " + summary.totalErrors);
+
+            if (summary.result != BuildResult.Succeeded)
+                throw new System.Exception("Unity Android build failed: " + summary.result +
+                                           " (" + summary.totalErrors + " errors)");
         }
     }
 }

@@ -17,7 +17,7 @@ namespace IronFront
         public bool FireHeld, AimHeld, SprintHeld;
         public bool ZoomActive;
 
-        public bool JumpPressed, CrouchPressed, PronePressed, InteractPressed, ReloadPressed, SwapPressed, GrenadePressed;
+        public bool JumpPressed, CrouchPressed, PronePressed, InteractPressed, ReloadPressed, SwapPressed, GrenadePressed, VehiclePressed;
 
         Vector2 _look;
         bool _enabled;
@@ -46,11 +46,14 @@ namespace IronFront
         public void ConsumeReload() { ReloadPressed = false; }
         public void ConsumeSwap() { SwapPressed = false; }
         public void ConsumeGrenade() { GrenadePressed = false; }
+        public void ConsumeVehicle() { VehiclePressed = false; }
 
         public void Enable(bool on)
         {
             _enabled = on;
             FireHeld = AimHeld = SprintHeld = false;
+            JumpPressed = CrouchPressed = PronePressed = InteractPressed = false;
+            ReloadPressed = SwapPressed = GrenadePressed = VehiclePressed = false;
             if (!on) Move = Vector2.zero;
             if (_controls != null) _controls.SetActive(on);
         }
@@ -171,6 +174,10 @@ namespace IronFront
             // Grenade
             var gren = Btn("Grenade", "BOMB", new Vector2(1f, 0f), new Vector2(-550f, 85f), new Vector2(85f, 85f), red, out _);
             gren.OnDown = () => GrenadePressed = true;
+
+            // Vehicle enter/exit (RIDE)
+            var ride = Btn("Vehicle", "RIDE", new Vector2(1f, 0f), new Vector2(-660f, 170f), new Vector2(110f, 110f), new Color(0.35f, 0.35f, 0.45f), out _);
+            ride.OnDown = () => VehiclePressed = true;
 
             // Sprint (hold, near joystick)
             var sprint = Btn("Sprint", "RUN", Vector2.zero, new Vector2(440f, 110f), new Vector2(95f, 95f), new Color(0.2f, 0.55f, 0.3f), out _);

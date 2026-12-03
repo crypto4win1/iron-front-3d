@@ -1,67 +1,91 @@
-# إعداد Unity — سحابي بالكامل (بدون كمبيوتر)
+# IRON FRONT 3D — مشروع Unity URP
 
-> **لا تحتاج** تثبيت Unity Hub أو Unity Editor، ولا Android Studio، ولا SDK/NDK، ولا تشغيل أي أمر.
-> كل البناء يحدث على خوادم GitHub عبر `.github/workflows/unity-android-build.yml`.
+هذا المجلد يحتوي **مشروع Unity حقيقياً** جاهزاً للفتح في Unity **2022.3.20f1** مع **URP 14.0.8**.
+كل البناء يحدث على خوادم GitHub (GameCI) — لا تحتاج جهازاً ولا تثبيت Unity Hub أو Unity Editor.
 
-## ما هو موجود في المستودع الآن
-
-| العنصر | المسار |
-|---|---|
-| مشروع Unity URP (22 ملف C#) | `UnityProject/` |
-| إصدار Unity المطلوب | `UnityProject/ProjectSettings/ProjectVersion.txt` → `2022.3.20f1` |
-| URP | `UnityProject/Packages/manifest.json` → `com.unity.render-pipelines.universal 14.0.8` |
-| نقطة بناء CI | `IronFront.EditorTools.ProjectSetup.BuildAndroidApk` |
-| مخرجات البناء | `IronFront3D.apk` (APK وليس AAB) |
-
-## كيف يعمل البناء السحابي
-
-1. أي تحديث لملفات `UnityProject/` أو `project/` على `main` يشغّل الـworkflow تلقائياً.
-2. يمكن تشغيله يدوياً من: **Actions → Unity Android Build → Run workflow**.
-3. `preflight` يفحص وجود مشروع Unity ووجود أسرار الترخيص.
-4. `unity-apk` (يحتاج ترخيص) يبني APK الخاص بـUnity.
-5. `android-apk` ينتج دائماً APK موقّعاً قابلاً للتثبيت على الهاتف ويحفظه كـArtifact.
-
-## ترخيص Unity — الوضع الحالي
-
-الأسرار الموجودة في المستودع الآن **لا تتضمّن ترخيص Unity** (فقط مفاتيح التوقيع: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
-
-Unity لا يبدأ البناء في CI دون ترخيص مملوك لحسابك. هذه ليست مشكلة في الكود، ولا يمكن ولا يجوز تجاوزها.
-عند إضافة الأسرار يصبح بناء Unity يعمل تلقائياً بلا أي تغيير آخر في المشروع.
-
-### المسار السحابي الأول (مفضّل من الهاتف): Unity Cloud Build / Unity Build Automation
-1. من متصفح الهاتف: `https://cloud.unity.com` وسجّل الدخول (حساب Unity مجاني).
-2. اربط المستودع `crypto4win1/iron-front-3d` واختر المجلد `UnityProject`.
-3. اختر Android كهدف والنسخة `2022.3.20f1`.
-4. ابدأ البناء من لوحة التحكم، وحمّل APK من نفس الصفحة.
-
-هذا المسار يعمل بالكامل من الهاتف ولا يحتاج أي تثبيت محلي.
-
-### المسار السحابي الثاني: GameCI على GitHub Actions
-أضف الأسرار من: **Settings → Secrets and variables → Actions → New repository secret**
-
-| السر | القيمة |
-|---|---|
-| `UNITY_LICENSE` | محتوى ملف ترخيص Unity (`.ulf`) الخاص بحسابك |
-| `UNITY_EMAIL` | بريد حساب Unity |
-| `UNITY_PASSWORD` | كلمة مرور حساب Unity (أو كلمة مرور الترخيص) |
-
-بديل لحسابات Plus/Pro: `UNITY_SERIAL` + `UNITY_EMAIL` + `UNITY_PASSWORD`.
-
-لا تُكتب أي كلمة مرور أو ترخيص داخل ملفات المشروع ولا في المحادثة — الأسرار فقط.
-
-## لماذا لا يوجد APK من Unity بعد
-
-سجل آخر تشغيل حقيقي (`Actions → Unity Android Build`) انتهى عند هذه الرسالة من GameCI:
+## STRUCTURE
 
 ```
-Missing Unity License File and no Serial was found
+UnityProject/
+├── Assets/
+│   ├── Scenes/      Loading.unity · MainMenu.unity · MainGame.unity
+│   ├── Scripts/     24 سكربت C# (Core, World, Player, Combat, AI, Loot,
+│   │                 BattleRoyale, Vehicles, Progression, UI, Performance)
+│   ├── Editor/      ProjectSetup.cs (URP + PlayerSettings + buildMethod)
+│   ├── Prefabs/     Player · Bot · LootCrate · Door · Vehicle_Jeep · LuckyWheel
+│   ├── Materials/   12 مادة URP Lit (أرض، جدران، أسطح، طرق، ماء، أشجار، معدن، ذهب…)
+│   ├── Settings/    URP-Asset.asset (UniversalRenderPipelineAsset)
+│   │                 + URP-Renderer.asset (UniversalRendererData)
+│   ├── Textures/    IF_Ground_Albedo.png · IF_Noise.png · IF_Metal_Grid.png
+│   ├── Audio/       IF_Ambient_Loop.wav · IF_Shot_Rifle.wav · IF_Wheel_Tick.wav
+│   ├── Models/      IF_LootCrate.obj · IF_Jeep.obj
+│   ├── UI/          UI_Crosshair.png · UI_Joystick.png · UI_HudPanel.png
+│   └── Resources/Materials/IF_Lit.mat  (المادة الأساسية للعالم، تضمن شادر URP داخل البناء)
+├── Packages/manifest.json      URP 14.0.8 + uGUI + وحدات Unity
+└── ProjectSettings/            ProjectSettings · GraphicsSettings · QualitySettings ·
+                                EditorBuildSettings · TagManager · TimeManager · InputManager
 ```
 
-أي أن الكود لم يُترجم بعد لأن Unity لم يبدأ أصلاً. بعد إضافة السر يتغيّر هذا مباشرة، وتظهر أخطاء الترجمة إن وُجدت ويتم إصلاحها من السجلات.
+## URP — مربوط فعلياً
 
-## ما تحصل عليه الآن دون أي ترخيص
+| الملف | الوظيفة |
+|---|---|
+| `Assets/Settings/URP-Asset.asset` | `UniversalRenderPipelineAsset` (GUID `348835b0bfafc307ffd3fb78aebf2bc6`) |
+| `Assets/Settings/URP-Renderer.asset` | `UniversalRendererData` (GUID `1625ae9c9c3eb2118c02e989b686b01c`) |
+| `ProjectSettings/GraphicsSettings.asset` | `m_CustomRenderPipeline` يشير إلى URP Asset، وشادر URP Lit داخل Always Included Shaders |
+| `ProjectSettings/QualitySettings.asset` | 3 مستويات (Low/Medium/High) وكلها `customRenderPipeline` = URP Asset |
 
-`android-apk` في نفس الـworkflow ينتج APK حقيقياً موقّعاً (نفس مسار الإصدارات `v41…v61`) ويعمل على الهاتف مباشرة:
+إعدادات الهاتف: MSAA 4x، Render Scale 0.9، ظل اتجاهي 1024px بمسافة 110م، HDR مغلق،
+V-Sync مغلق، هدف 60 FPS، Landscape، IL2CPP + ARM64، minSdk 24، targetSdk تلقائي،
+الاسم `IRON FRONT 3D`، الحزمة `com.ironfront.game`، versionCode 62.
 
-- آخر إصدار: `https://github.com/crypto4win1/iron-front-3d/releases/latest/download/IronFront3D.apk`
-- Artifact لكل تشغيل: صفحة التشغيل في تبويب Actions.
+`Assets/Editor/ProjectSetup.cs` يعمل `[InitializeOnLoad]` وأيضاً قبل كل بناء CI:
+يعيد إنشاء URP Asset/Renderer إذا كانا ناقصين، يربطهما بـ GraphicsSettings وكل مستويات
+الجودة، يصلح أي مادة فقدت شادر URP، يضبط PlayerSettings وبناء المشاهد، ثم يبني APK.
+لذلك لا يمكن أن يبقى URP «ملفاً غير مرتبط» حتى لو فُقد أحد الملفات.
+
+## المشاهد
+
+| المشهد | المحتوى |
+|---|---|
+| `Loading.unity` | كاميرا + شمس + `LoadingScreen` (ينتقل إلى MainMenu) |
+| `MainMenu.unity` | كاميرا + شمس + هدف كاميرا اللوبي |
+| `MainGame.unity` | كاميرا + شمس + مراسي العالم `WorldAnchors` (MapRoot, PlayerSpawn, BotsRoot, LootRoot, VehiclesRoot) + `SpawnMarker` |
+
+العالم نفسه (تضاريس، بحيرات، مدينة، قاعدة عسكرية، غابة، صحراء، جسر، منازل بأبواب حقيقية،
+أشجار/صخور/هضاب، طرق، مركبات، غنائم، 49 Bot، منطقة آمنة، دروبات، عجلة الحظ) يُبنى
+إجرائياً بشكل حتمي من `MapGenerator.Build(root, 1337)` عند بدء المباراة، لذلك الحجم
+المستودعي صغير والبناء متكرر النتيجة.
+
+## البناء السحابي
+
+`.github/workflows/unity-android-build.yml`:
+
+1. **validate** — `python3 tools/unity/validate_project.py` (فحص ثابت بلا Unity) + كشف الترخيص.
+2. **unity-apk** — GameCI: `projectPath: UnityProject`، `buildMethod:
+   IronFront.EditorTools.ProjectSetup.BuildAndroidApk`، الناتج **`Builds/IronFront3D.apk`**،
+   يُرفع كـ Artifact باسم `IronFront3D-unity-apk` ويُرفق بالإصدار.
+   يُشترط وجود `lib/arm64-v8a/libil2cpp.so` و`assets/bin/Data` وإلا يفشل البناء —
+   أي أنه لا يمكن اعتبار ملف آخر «بناء Unity».
+
+**بدون ترخيص**: تُتخطى مهمة `unity-apk` (لا تفشل) ولا يُنتج Unity أي APK.
+للتشغيل: Settings → Secrets → Actions، أضف `UNITY_LICENSE` (ملف `.ulf`)،
+أو `UNITY_SERIAL` + `UNITY_EMAIL` + `UNITY_PASSWORD`، ثم:
+
+- Actions → **Unity Android Build** → Run workflow، أو
+- أي push يلمس `UnityProject/**`.
+
+`KEYSTORE_BASE64` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD` تُستخدم لتوقيع APK.
+
+## APK القديم
+
+بناء HTML/WebView القديم من `project/` ما زال في workflow منفصل:
+`.github/workflows/apk.yml`. لا يُحتسب أبداً كبناء Unity.
+
+## أدوات محلية (اختيارية للمراجعة فقط)
+
+```bash
+python3 tools/unity/generate_assets.py   # يعيد توليد المشاهد/المواد/الإعدادات (حتمي)
+python3 tools/unity/generate_media.py    # يعيد توليد الصور/الصوت/المجسمات
+python3 tools/unity/validate_project.py  # فحص المشروع كاملاً بلا Unity
+```

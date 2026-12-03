@@ -1,0 +1,417 @@
+#!/usr/bin/env python3
+"""
+Static validator for the Unity URP project (runs without Unity installed).
+
+Checks the things that break a GameCI build:
+  * required folders and files exist and are non-empty
+  * Packages/manifest.json + ProjectVersion.txt are valid
+  * URP Pipeline Asset + Universal Renderer Data exist
+  * GraphicsSettings / QualitySettings actually reference the URP asset by GUID
+  * EditorBuildSettings scenes exist and every scene file is valid Unity YAML
+  * every .cs file has a .meta with a GUID
+  * every GUID referenced from scenes / prefabs / materials / settings resolves
+  * every internal {fileID: N} reference in scenes and prefabs is anchored
+
+Exit code 0 = pass, 1 = at least one error.
+"""
+
+import json
+import os
+import re
+import sys
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+PROJ = os.path.join(ROOT, "UnityProject")
+ASSETS = os.path.join(PROJ, "Assets")
+
+errors = []
+warnings = []
+checks = []
+
+PACKAGE_GUIDS = {
+    # Built-in Unity assets (meshes, shaders, default resources).
+    "0000000000000000e000000000000000",
+    "0000000000000000f000000000000000",
+    # URP (package) scripts / shaders / editor resources.
+    "933532a4fcc9baf4fa0491de14d08ed7",
+    "bf2edee5c58d82540a51f03df9d42094",
+    "de640fe3d0db1804a85f9fc8f5cadab6",
+    "a3d8d823eedde654bb4c11a1cfaf1abb",
+    # uGUI package scripts used by runtime-built UI.
+    "0cd44c1031e13a943bb63640046fad76",
+    "dc42784cf147c0c48a680349fa168899",
+    "76c392e42b5098c458856cdf6ecaaaa1",
+    "4f231c4fb786f3946a6b90b886c48677",
+    "5f7201a12d95ffc409449d95f23cf332",
+    "fe87c0e1cc204ed48ad3b37840f39efc",
+    "4e29b1a8efbd4b44bb3f3716e73f07ff",
+}
+
+
+def ok(msg):
+    checks.append(("PASS", msg))
+
+
+def err(msg):
+    errors.append(msg)
+
+
+def warn(msg):
+    warnings.append(msg)
+
+
+def read(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def check_dirs():
+    required = [
+        "Assets/Scenes", "Assets/Scripts", "Assets/Prefabs", "Assets/Materials",
+        "Assets/Models", "Assets/Textures", "Assets/Audio", "Assets/UI",
+        "Assets/Settings", "Assets/Editor", "Packages", "ProjectSettings",
+    ]
+    for d in required:
+        full = os.path.join(PROJ, d)
+        if not os.path.isdir(full):
+            err("missing folder UnityProject/" + d)
+        elif not os.listdir(full):
+            err("empty folder UnityProject/" + d)
+        else:
+            ok("folder UnityProject/" + d)
+    for d in ("Scripts", "Prefabs", "Materials", "Textures", "Audio", "Models", "UI", "Scenes"):
+        full = os.path.join(ASSETS, d)
+        if os.path.isdir(full) and any(
+                f.endswith((".cs", ".prefab", ".mat", ".png", ".wav", ".obj", ".unity", ".json"))
+                for f in os.listdir(full)):
+            ok("UnityProject/Assets/" + d + " has content files")
+
+
+def check_manifest():
+    path = os.path.join(PROJ, "Packages", "manifest.json")
+    try:
+        data = json.loads(read(path))
+    except Exception as e:
+        err("Packages/manifest.json is invalid JSON: %s" % e)
+        return
+    deps = data.get("dependencies", {})
+    if "com.unity.render-pipelines.universal" not in deps:
+        err("manifest.json has no URP package")
+    else:
+        ok("manifest.json declares URP " + str(deps["com.unity.render-pipelines.universal"]))
+    for pkg in ("com.unity.ugui", "com.unity.modules.physics", "com.unity.modules.androidjni"):
+        if pkg not in deps:
+            warn("manifest.json lacks " + pkg)
+
+
+def check_version():
+    path = os.path.join(PROJ, "ProjectSettings", "ProjectVersion.txt")
+    text = read(path) if os.path.isfile(path) else ""
+    m = re.search(r"m_EditorVersion:\s*(\S+)", text)
+    if not m:
+        err("ProjectVersion.txt has no m_EditorVersion")
+    else:
+        ok("Unity version " + m.group(1))
+        if m.group(1) != "2022.3.20f1":
+            warn("workflow pins 2022.3.20f1 but ProjectVersion is " + m.group(1))
+
+
+def guid_of(rel_asset_path):
+    meta = os.path.join(PROJ, rel_asset_path + ".meta")
+    if not os.path.isfile(meta):
+        return None
+    m = re.search(r"^guid:\s*([0-9a-fA-F]{32})", read(meta), re.M)
+    return m.group(1) if m else None
+
+
+def check_urp():
+    urp = "Assets/Settings/URP-Asset.asset"
+    renderer = "Assets/Settings/URP-Renderer.asset"
+    if not os.path.isfile(os.path.join(PROJ, urp)):
+        err("missing " + urp)
+        return
+    if not os.path.isfile(os.path.join(PROJ, renderer)):
+        err("missing " + renderer)
+        return
+    urp_guid = guid_of(urp)
+    renderer_guid = guid_of(renderer)
+    if not urp_guid:
+        err("URP asset has no .meta GUID")
+        return
+    if not renderer_guid:
+        err("URP renderer has no .meta GUID")
+        return
+    ok("URP asset GUID " + urp_guid)
+    ok("URP renderer GUID " + renderer_guid)
+
+    body = read(os.path.join(PROJ, urp))
+    if "bf2edee5c58d82540a51f03df9d42094" not in body:
+        err("URP-Asset.asset does not use UniversalRenderPipelineAsset (m_Script GUID)")
+    if renderer_guid not in body:
+        err("URP-Asset.asset does not reference the committed URP-Renderer.asset")
+    else:
+        ok("URP asset references URP-Renderer.asset")
+
+    rbody = read(os.path.join(PROJ, renderer))
+    if "de640fe3d0db1804a85f9fc8f5cadab6" not in rbody:
+        err("URP-Renderer.asset does not use UniversalRendererData (m_Script GUID)")
+    else:
+        ok("URP-Renderer.asset is a UniversalRendererData")
+
+    gs = os.path.join(PROJ, "ProjectSettings", "GraphicsSettings.asset")
+    qs = os.path.join(PROJ, "ProjectSettings", "QualitySettings.asset")
+    if not os.path.isfile(gs):
+        err("missing GraphicsSettings.asset")
+    else:
+        gbody = read(gs)
+        if urp_guid not in gbody:
+            err("GraphicsSettings.asset does not reference the URP asset (unlinked pipeline)")
+        else:
+            ok("GraphicsSettings.asset links the URP asset")
+        if "933532a4fcc9baf4fa0491de14d08ed7" not in gbody:
+            warn("URP Lit shader is not in Always Included Shaders (runtime Shader.Find risk)")
+        else:
+            ok("URP Lit shader is in Always Included Shaders")
+    if not os.path.isfile(qs):
+        err("missing QualitySettings.asset")
+    else:
+        qbody = read(qs)
+        if urp_guid not in qbody:
+            err("QualitySettings.asset does not reference the URP asset")
+        else:
+            levels = len(re.findall(r"customRenderPipeline:", qbody))
+            ok("QualitySettings.asset links URP on %d quality levels" % levels)
+
+
+def all_metas():
+    table = {}
+    for dirpath, _dirs, files in os.walk(PROJ):
+        for f in files:
+            if not f.endswith(".meta"):
+                continue
+            full = os.path.join(dirpath, f)
+            m = re.search(r"^guid:\s*([0-9a-fA-F]{32})", read(full), re.M)
+            if m:
+                table[m.group(1)] = os.path.relpath(full[:-5], PROJ).replace(os.sep, "/")
+    return table
+
+
+def check_scripts():
+    scenes_scripts = []
+    for dirpath, _dirs, files in os.walk(ASSETS):
+        for f in files:
+            if f.endswith(".cs"):
+                full = os.path.join(dirpath, f)
+                rel = os.path.relpath(full, PROJ).replace(os.sep, "/")
+                scenes_scripts.append(rel)
+                if not os.path.isfile(full + ".meta"):
+                    err("script without .meta: " + rel)
+                elif not guid_of(rel):
+                    err("script .meta without GUID: " + rel)
+    ok("%d C# scripts, each with a GUID .meta" % len(scenes_scripts))
+
+    required = [
+        "Assets/Scripts/Core/GameManager.cs",
+        "Assets/Scripts/Core/GameConfig.cs",
+        "Assets/Scripts/Core/Prim.cs",
+        "Assets/Scripts/Core/SceneFlow.cs",
+        "Assets/Scripts/World/MapGenerator.cs",
+        "Assets/Scripts/World/Door.cs",
+        "Assets/Scripts/Player/PlayerController.cs",
+        "Assets/Scripts/Player/PlayerCamera.cs",
+        "Assets/Scripts/Player/MobileInput.cs",
+        "Assets/Scripts/Combat/PlayerCombat.cs",
+        "Assets/Scripts/Combat/WeaponLibrary.cs",
+        "Assets/Scripts/AI/BotController.cs",
+        "Assets/Scripts/AI/BotManager.cs",
+        "Assets/Scripts/BattleRoyale/SafeZone.cs",
+        "Assets/Scripts/BattleRoyale/DropSystem.cs",
+        "Assets/Scripts/BattleRoyale/LuckyWheel.cs",
+        "Assets/Scripts/Loot/LootItem.cs",
+        "Assets/Scripts/Loot/LootManager.cs",
+        "Assets/Scripts/Progression/SaveSystem.cs",
+        "Assets/Scripts/Performance/PerformanceManager.cs",
+        "Assets/Scripts/UI/UIManager.cs",
+        "Assets/Scripts/Vehicles/Vehicle.cs",
+        "Assets/Editor/ProjectSetup.cs",
+    ]
+    for rel in required:
+        if not os.path.isfile(os.path.join(PROJ, rel)):
+            err("missing required script " + rel)
+    ok("all %d required gameplay/editor scripts present" % len(required))
+
+    # Each MonoBehaviour must resolve to a known script GUID from scenes/prefabs.
+    guid_to_script = {}
+    for rel in scenes_scripts:
+        g = guid_of(rel)
+        if g:
+            guid_to_script[g] = rel
+    for rel in required:
+        g = guid_of(rel)
+        if not g:
+            err("required script has no GUID: " + rel)
+        elif g not in guid_to_script:
+            err("script GUID not indexed: " + rel)
+
+
+def check_scenes():
+    path = os.path.join(PROJ, "ProjectSettings", "EditorBuildSettings.asset")
+    if not os.path.isfile(path):
+        err("missing EditorBuildSettings.asset")
+        return
+    body = read(path)
+    entries = re.findall(r"path:\s*(\S+\.unity)", body)
+    if not entries:
+        err("EditorBuildSettings has no scenes")
+    for rel in entries:
+        if not os.path.isfile(os.path.join(PROJ, rel)):
+            err("build scene missing on disk: " + rel)
+            continue
+        sbody = read(os.path.join(PROJ, rel))
+        if "%YAML 1.1" not in sbody:
+            err(rel + " is not Unity YAML")
+            continue
+        if "--- !u!20 &" not in sbody:
+            err(rel + " has no Camera")
+        if "--- !u!108 &" not in sbody:
+            err(rel + " has no Light")
+        ok("build scene " + rel + " (%d objects)" % len(re.findall(r"^GameObject:", sbody, re.M)))
+    if "Assets/Scenes/MainGame.unity" not in entries:
+        err("MainGame.unity is not in the build settings")
+    if "Assets/Scenes/MainMenu.unity" not in entries:
+        warn("MainMenu.unity is not in the build settings")
+    if "Assets/Scenes/Loading.unity" not in entries:
+        warn("Loading.unity is not in the build settings")
+
+    main = os.path.join(PROJ, "Assets/Scenes/MainGame.unity")
+    if os.path.isfile(main):
+        mbody = read(main)
+        for marker in ("WorldAnchors", "MapRoot", "PlayerSpawn", "BotsRoot", "LootRoot", "VehiclesRoot"):
+            if marker not in mbody:
+                err("MainGame.unity lacks " + marker)
+        if "WorldAnchors" in mbody:
+            ok("MainGame.unity contains the world anchors and camera/light rig")
+
+
+def check_references(meta_table):
+    """Resolve every GUID reference inside assets, and every internal fileID."""
+    file_assets = []
+    for dirpath, _dirs, files in os.walk(ASSETS):
+        for f in files:
+            if f.endswith((".unity", ".prefab", ".mat", ".asset")):
+                file_assets.append(os.path.join(dirpath, f))
+
+    unresolved = 0
+    for full in file_assets:
+        body = read(full)
+        rel = os.path.relpath(full, PROJ).replace(os.sep, "/")
+        refs = set(re.findall(r"guid:\s*([0-9a-fA-F]{32})", body))
+        for g in refs:
+            if g in PACKAGE_GUIDS:
+                continue
+            if g not in meta_table:
+                err("%s references unknown GUID %s" % (rel, g))
+                unresolved += 1
+        if full.endswith((".unity", ".prefab")):
+            anchors = set(re.findall(r"^--- !u!\d+ &(\d+)\s*$", body, re.M))
+            for ref in set(re.findall(r"\{fileID:\s*(\d+)\}", body)):
+                if ref == "0" or ref in anchors:
+                    continue
+                err("%s has dangling fileID reference %s" % (rel, ref))
+                unresolved += 1
+    if unresolved == 0:
+        ok("all GUID / fileID references inside assets resolve")
+
+
+def check_prefabs():
+    prefab_dir = os.path.join(ASSETS, "Prefabs")
+    prefabs = sorted(f for f in os.listdir(prefab_dir) if f.endswith(".prefab"))
+    if not prefabs:
+        err("no prefabs in Assets/Prefabs")
+        return
+    ok("prefabs: " + ", ".join(prefabs))
+    for name in ("Player.prefab", "Bot.prefab", "LootCrate.prefab", "Vehicle_Jeep.prefab"):
+        if name not in prefabs:
+            err("missing prefab " + name)
+    body = read(os.path.join(prefab_dir, "Player.prefab"))
+    if "CharacterController" not in body:
+        err("Player.prefab has no CharacterController")
+    body = read(os.path.join(prefab_dir, "Vehicle_Jeep.prefab"))
+    if "--- !u!54 &" not in body:
+        err("Vehicle_Jeep.prefab has no Rigidbody")
+
+
+def check_media():
+    for rel in ("Assets/Textures/IF_Ground_Albedo.png",
+                "Assets/Textures/IF_Metal_Grid.png",
+                "Assets/Audio/IF_Ambient_Loop.wav",
+                "Assets/Audio/IF_Shot_Rifle.wav",
+                "Assets/Models/IF_LootCrate.obj",
+                "Assets/Models/IF_Jeep.obj",
+                "Assets/UI/UI_Crosshair.png"):
+        full = os.path.join(PROJ, rel)
+        if not os.path.isfile(full):
+            err("missing asset " + rel)
+        elif os.path.getsize(full) < 64:
+            err("asset too small: " + rel)
+    png = os.path.join(PROJ, "Assets/Textures/IF_Ground_Albedo.png")
+    if os.path.isfile(png):
+        with open(png, "rb") as fh:
+            if fh.read(8) != b"\x89PNG\r\n\x1a\n":
+                err("IF_Ground_Albedo.png is not a real PNG")
+            else:
+                ok("textures are real PNG files")
+    wav = os.path.join(PROJ, "Assets/Audio/IF_Shot_Rifle.wav")
+    if os.path.isfile(wav):
+        with open(wav, "rb") as fh:
+            if fh.read(4) != b"RIFF":
+                err("IF_Shot_Rifle.wav is not a real WAV")
+            else:
+                ok("audio are real RIFF/WAV files")
+
+
+def check_separation():
+    """The Unity build must come from UnityProject only."""
+    wf = os.path.join(ROOT, ".github", "workflows", "unity-android-build.yml")
+    if not os.path.isfile(wf):
+        err("missing .github/workflows/unity-android-build.yml")
+        return
+    body = read(wf)
+    if "projectPath: UnityProject" not in body:
+        err("workflow does not build from UnityProject")
+    if "IronFront.EditorTools.ProjectSetup.BuildAndroidApk" not in body:
+        err("workflow does not use the Unity buildMethod")
+    if "android-apk:" in body:
+        err("workflow still builds the legacy project/ APK inside the Unity workflow")
+    if "IronFront3D.apk" not in body:
+        err("workflow does not name the Unity APK IronFront3D.apk")
+    if "UNITY_LICENSE" not in body:
+        err("workflow has no license detection")
+    ok("workflow builds UnityProject → IronFront3D.apk and keeps the legacy APK separate")
+
+
+def main():
+    check_dirs()
+    check_manifest()
+    check_version()
+    check_urp()
+    check_scripts()
+    check_scenes()
+    check_prefabs()
+    check_media()
+    meta_table = all_metas()
+    check_references(meta_table)
+    check_separation()
+
+    for kind, msg in checks:
+        print("  [%s] %s" % (kind, msg))
+    for w in warnings:
+        print("  [WARN] " + w)
+    for e in errors:
+        print("  [FAIL] " + e)
+    print("\n%d checks passed, %d warnings, %d errors" % (len(checks), len(warnings), len(errors)))
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

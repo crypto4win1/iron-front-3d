@@ -10,6 +10,9 @@ namespace IronFront
         public int Health = 100, Armor = 0;
         public bool IsAlive = true;
 
+        public Vehicle CurrentVehicle { get; private set; }
+        public bool InVehicle { get { return CurrentVehicle != null; } }
+
         CharacterController _cc;
         float _vy;
         bool _crouch, _prone;
@@ -30,9 +33,22 @@ namespace IronFront
             _visual.transform.localPosition = new Vector3(0f, 0.9f, 0f);
         }
 
+        public void EnterVehicle(Vehicle v)
+        {
+            CurrentVehicle = v;
+            gameObject.SetActive(false);
+        }
+
+        public void ExitVehicle(Vector3 position)
+        {
+            CurrentVehicle = null;
+            transform.position = position;
+            gameObject.SetActive(true);
+        }
+
         void Update()
         {
-            if (!IsAlive) return;
+            if (!IsAlive || InVehicle) return;
             var inp = MobileInput.I;
 
             Vector2 mv = inp != null ? inp.Move : Vector2.zero;
@@ -78,7 +94,16 @@ namespace IronFront
             if (_visual != null) _visual.transform.localPosition = new Vector3(0f, _cc.height * 0.5f, 0f);
 
             bool interact = false;
-            if (inp != null) { if (inp.InteractPressed) { interact = true; inp.ConsumeInteract(); } }
+            if (inp != null)
+            {
+                if (inp.InteractPressed) { interact = true; inp.ConsumeInteract(); }
+                if (inp.VehiclePressed)
+                {
+                    inp.ConsumeVehicle();
+                    if (InVehicle) CurrentVehicle.Exit();
+                    else interact = true;
+                }
+            }
             if (Input.GetKeyDown(KeyCode.E)) interact = true;
             if (interact) DoInteract();
 
@@ -88,6 +113,15 @@ namespace IronFront
 
         void DoInteract()
         {
+            Vehicle vehicle = null; float bv = 5.5f;
+            foreach (var v in FindObjectsOfType<Vehicle>())
+            {
+                if (v == null || v.Occupied) continue;
+                float dv = Vector3.Distance(transform.position, v.transform.position);
+                if (dv < bv) { bv = dv; vehicle = v; }
+            }
+            if (vehicle != null && vehicle.TryEnter(this)) return;
+
             LuckyWheel wheel = null; float bw = 7f;
             foreach (var w in FindObjectsOfType<LuckyWheel>())
             {
