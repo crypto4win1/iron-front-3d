@@ -1,0 +1,29 @@
+name: Unity License Activation (request file)
+
+# Run this once to obtain a Unity activation .alf file, then convert it to a
+# .ulf at https://license.unity3d.com/manual and store the result as the
+# repository secret UNITY_LICENSE. See ANDROID_BUILD_STATUS.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  request:
+    name: Request .alf
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Request activation file
+        id: get-license
+        uses: game-ci/unity-request-activation-file@v2
+        with:
+          unityVersion: 2022.3.20f1
+
+      - name: Upload .alf artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-activation-file
+          path: ${{ steps.get-license.outputs.filePath }}

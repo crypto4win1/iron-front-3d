@@ -1,0 +1,233 @@
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.EventSystems;
+using UnityEngine.Events;
+
+namespace IronFront
+{
+    /// <summary>Builds the whole UI at runtime (menu, in-match HUD, results) with the brand palette.</summary>
+    public class UIManager : MonoBehaviour
+    {
+        public static UIManager I;
+
+        Canvas _canvas;
+        Font _font;
+        RectTransform _menu, _hud, _results;
+        Image _healthFill, _armorFill;
+        Text _ammoText, _aliveText, _toast, _resultTitle, _resultBody;
+        float _toastT;
+
+        void Awake()
+        {
+            I = this;
+            Build();
+        }
+
+        Font F()
+        {
+            if (_font == null) _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            return _font;
+        }
+
+        RectTransform Stretch(Transform parent, string name)
+        {
+            var go = new GameObject(name);
+            var rt = go.AddComponent<RectTransform>();
+            rt.SetParent(parent, false);
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero; rt.offsetMax = Vector2.zero;
+            return rt;
+        }
+
+        Image Panel(Transform parent, string name, Color c)
+        {
+            var rt = Stretch(parent, name);
+            var im = rt.gameObject.AddComponent<Image>();
+            im.color = c;
+            return im;
+        }
+
+        Text Txt(Transform parent, string s, int size, Color c, Vector2 pos, Vector2 sizeDelta, TextAnchor align = TextAnchor.MiddleCenter)
+        {
+            var go = new GameObject("txt");
+            var rt = go.AddComponent<RectTransform>();
+            rt.SetParent(parent, false);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = sizeDelta;
+            var t = go.AddComponent<Text>();
+            t.text = s; t.font = F(); t.fontSize = size; t.color = c;
+            t.alignment = align; t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.verticalOverflow = VerticalWrapMode.Overflow; t.raycastTarget = false;
+            return t;
+        }
+
+        Button Btn(Transform parent, string label, Vector2 pos, Vector2 size, Color bg, UnityAction onClick, Color textColor)
+        {
+            var go = new GameObject("btn_" + label);
+            var rt = go.AddComponent<RectTransform>();
+            rt.SetParent(parent, false);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = pos; rt.sizeDelta = size;
+            var im = go.AddComponent<Image>(); im.color = bg;
+            var b = go.AddComponent<Button>(); b.onClick.AddListener(onClick);
+            var t = go.AddComponent<Text>();
+            t.text = label; t.font = F(); t.fontSize = Mathf.RoundToInt(size.y * 0.42f);
+            t.color = textColor; t.alignment = TextAnchor.MiddleCenter; t.raycastTarget = false;
+            return b;
+        }
+
+        void Build()
+        {
+            var go = new GameObject("UICanvas");
+            go.transform.SetParent(transform, false);
+            _canvas = go.AddComponent<Canvas>();
+            _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            _canvas.sortingOrder = 5;
+            var cs = go.AddComponent<CanvasScaler>();
+            cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            cs.referenceResolution = new Vector2(1920f, 1080f);
+            cs.matchWidthOrHeight = 0.5f;
+            go.AddComponent<GraphicRaycaster>();
+
+            if (FindObjectOfType<EventSystem>() == null)
+            {
+                var es = new GameObject("EventSystem");
+                es.AddComponent<EventSystem>();
+                es.AddComponent<StandaloneInputModule>();
+            }
+
+            BuildMenu();
+            BuildHud();
+            BuildResults();
+            ShowMenu();
+        }
+
+        void BuildMenu()
+        {
+            var p = Panel(_canvas.transform, "Menu", GameConfig.Navy);
+            _menu = p.rectTransform;
+            Txt(_menu, "IRON FRONT 3D", 78, GameConfig.Gold, new Vector2(0f, 300f), new Vector2(1600f, 120f));
+            Txt(_menu, "BATTLE ROYALE  ·  50 FIGHTERS  ·  4 DROPS", 30, GameConfig.LightGold, new Vector2(0f, 200f), new Vector2(1600f, 60f));
+            Btn(_menu, "SOLO", new Vector2(0f, 40f), new Vector2(560f, 110f), GameConfig.Gold, () => StartMode(MatchMode.Solo), GameConfig.Navy);
+            Btn(_menu, "DUO", new Vector2(0f, -90f), new Vector2(560f, 110f), GameConfig.Blue, () => StartMode(MatchMode.Duo), Color.white);
+            Btn(_menu, "SQUAD", new Vector2(0f, -220f), new Vector2(560f, 110f), GameConfig.Blue, () => StartMode(MatchMode.Squad), Color.white);
+            Txt(_menu, "v62  ·  Unity URP build", 22, new Color(0.7f, 0.75f, 0.8f), new Vector2(0f, -470f), new Vector2(1200f, 40f));
+        }
+
+        void BuildHud()
+        {
+            _hud = Stretch(_canvas.transform, "Hud");
+
+            _aliveText = Txt(_hud, "ALIVE: 50", 34, Color.white, new Vector2(-800f, 470f), new Vector2(400f, 50f), TextAnchor.MiddleLeft);
+
+            // Health bar
+            var hb = Panel(_hud, "HealthBg", new Color(0f, 0f, 0f, 0.45f));
+            hb.rectTransform.anchorMin = hb.rectTransform.anchorMax = new Vector2(0f, 1f);
+            hb.rectTransform.pivot = new Vector2(0f, 1f);
+            hb.rectTransform.anchoredPosition = new Vector2(40f, -80f);
+            hb.rectTransform.sizeDelta = new Vector2(360f, 30f);
+
+            var hf = Panel(hb.rectTransform, "HealthFill", GameConfig.Green);
+            hf.rectTransform.anchorMin = Vector2.zero; hf.rectTransform.anchorMax = Vector2.one;
+            hf.rectTransform.offsetMin = new Vector2(2f, 2f); hf.rectTransform.offsetMax = new Vector2(-2f, -2f);
+            hf.type = Image.Type.Filled; hf.fillMethod = Image.FillMethod.Horizontal; hf.fillAmount = 1f;
+            _healthFill = hf;
+
+            var ab = Panel(_hud, "ArmorBg", new Color(0f, 0f, 0f, 0.45f));
+            ab.rectTransform.anchorMin = ab.rectTransform.anchorMax = new Vector2(0f, 1f);
+            ab.rectTransform.pivot = new Vector2(0f, 1f);
+            ab.rectTransform.anchoredPosition = new Vector2(40f, -120f);
+            ab.rectTransform.sizeDelta = new Vector2(360f, 22f);
+
+            var af = Panel(ab.rectTransform, "ArmorFill", new Color(0.25f, 0.5f, 0.9f));
+            af.rectTransform.anchorMin = Vector2.zero; af.rectTransform.anchorMax = Vector2.one;
+            af.rectTransform.offsetMin = new Vector2(2f, 2f); af.rectTransform.offsetMax = new Vector2(-2f, -2f);
+            af.type = Image.Type.Filled; af.fillMethod = Image.FillMethod.Horizontal; af.fillAmount = 0f;
+            _armorFill = af;
+
+            _ammoText = Txt(_hud, "30 / 30", 40, GameConfig.Gold, new Vector2(800f, -470f), new Vector2(300f, 60f), TextAnchor.MiddleRight);
+
+            // Crosshair
+            var ch = Panel(_hud, "Crosshair", new Color(1f, 1f, 1f, 0.85f));
+            ch.rectTransform.sizeDelta = new Vector2(6f, 6f);
+            ch.raycastTarget = false;
+
+            _toast = Txt(_hud, "", 30, GameConfig.LightGold, new Vector2(0f, 330f), new Vector2(1200f, 60f));
+            _toast.canvasRenderer.SetAlpha(0f);
+        }
+
+        void BuildResults()
+        {
+            var p = Panel(_canvas.transform, "Results", new Color(0.02f, 0.04f, 0.07f, 0.92f));
+            _results = p.rectTransform;
+            _resultTitle = Txt(_results, "VICTORY", 90, GameConfig.Gold, new Vector2(0f, 180f), new Vector2(1400f, 140f));
+            _resultBody = Txt(_results, "", 34, Color.white, new Vector2(0f, 20f), new Vector2(1400f, 200f));
+            Btn(_results, "RETURN TO MENU", new Vector2(0f, -220f), new Vector2(640f, 110f), GameConfig.Gold, ShowMenu, GameConfig.Navy);
+        }
+
+        void StartMode(MatchMode mode)
+        {
+            if (GameManager.I != null) GameManager.I.StartMatch(mode);
+        }
+
+        public void ShowMenu()
+        {
+            if (_menu != null) _menu.gameObject.SetActive(true);
+            if (_hud != null) _hud.gameObject.SetActive(false);
+            if (_results != null) _results.gameObject.SetActive(false);
+            if (MobileInput.I != null) MobileInput.I.Enable(false);
+        }
+
+        public void ShowHud()
+        {
+            if (_menu != null) _menu.gameObject.SetActive(false);
+            if (_hud != null) _hud.gameObject.SetActive(true);
+            if (_results != null) _results.gameObject.SetActive(false);
+        }
+
+        public void ShowResults(bool win)
+        {
+            if (_results != null) _results.gameObject.SetActive(true);
+            if (_hud != null) _hud.gameObject.SetActive(false);
+            if (_resultTitle != null) { _resultTitle.text = win ? "VICTORY" : "DEFEAT"; _resultTitle.color = win ? GameConfig.Gold : GameConfig.Red; }
+            if (_resultBody != null) _resultBody.text = win ? "Winner winner. +200 coins." : "You were eliminated. Try again.";
+        }
+
+        public void SetHealth(int hp, int armor)
+        {
+            if (_healthFill != null) _healthFill.fillAmount = Mathf.Clamp01(hp / 100f);
+            if (_armorFill != null) _armorFill.fillAmount = Mathf.Clamp01(armor / 100f);
+        }
+
+        public void SetAmmo(int cur, int mag)
+        {
+            if (_ammoText != null) _ammoText.text = cur + " / " + mag;
+        }
+
+        public void RefreshAlive(int alive)
+        {
+            if (_aliveText != null) _aliveText.text = "ALIVE: " + alive;
+        }
+
+        public void Toast(string msg)
+        {
+            if (_toast == null) return;
+            _toast.text = msg;
+            _toastT = 2.5f;
+            _toast.canvasRenderer.SetAlpha(1f);
+        }
+
+        void Update()
+        {
+            if (_toastT > 0f && _toast != null)
+            {
+                _toastT -= Time.deltaTime;
+                float a = Mathf.Clamp01(_toastT / 0.6f);
+                _toast.canvasRenderer.SetAlpha(a);
+            }
+        }
+    }
+}

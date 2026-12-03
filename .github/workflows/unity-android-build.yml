@@ -1,0 +1,70 @@
+name: Unity Android Build
+
+# Builds the Unity URP project and produces IronFront3D.apk.
+# Requires the Unity license secrets (see ANDROID_BUILD_STATUS.md):
+#   UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD
+on:
+  push:
+    branches: [ unity-urp-migration ]
+  workflow_dispatch:
+  release:
+    types: [ published ]
+
+permissions:
+  contents: write   # needed to attach the APK to a Release
+
+concurrency:
+  group: unity-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: UnityProject/Library
+          key: Library-UnityProject-${{ hashFiles('UnityProject/Assets/**', 'UnityProject/Packages/**', 'UnityProject/ProjectSettings/**') }}
+          restore-keys: |
+            Library-UnityProject-
+
+      - name: Build Android APK (GameCI)
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: UnityProject
+          unityVersion: 2022.3.20f1
+          targetPlatform: Android
+          androidExportType: androidPackage
+          buildMethod: IronFront.EditorTools.ProjectSetup.BuildAndroidApk
+
+      - name: Find APK
+        id: find
+        run: |
+          set -euo pipefail
+          APK=$(find . -name 'IronFront3D.apk' -type f | head -n 1)
+          if [ -z "$APK" ]; then echo "::error::APK not produced"; exit 1; fi
+          echo "apk=$APK" >> "$GITHUB_OUTPUT"
+          ls -l "$APK"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: IronFront3D-apk
+          path: ${{ steps.find.outputs.apk }}
+          if-no-files-found: error
+
+      - name: Attach APK to release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.find.outputs.apk }}
