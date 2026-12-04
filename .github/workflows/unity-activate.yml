@@ -1,0 +1,29 @@
+name: Unity - Request activation file (.alf)
+
+on:
+  workflow_dispatch:
+    inputs:
+      unityVersion:
+        description: "Unity editor version (must match project)"
+        required: false
+        default: "2022.3.20f1"
+
+permissions:
+  contents: read
+
+jobs:
+  activation:
+    name: Request manual activation file
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request manual activation file
+        id: getManualLicenseFile
+        uses: game-ci/unity-request-activation-file@v2
+        with:
+          unityVersion: ${{ inputs.unityVersion }}
+
+      - name: Expose as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Unity-activation-file
+          path: ${{ steps.getManualLicenseFile.outputs.filePath }}
