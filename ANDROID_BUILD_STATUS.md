@@ -2,6 +2,18 @@
 
 آخر تحديث: 2026-12-03 — كل ما هنا يُنفَّذ على خوادم GitHub أو Unity Cloud فقط.
 
+> **v66 (ROOT CAUSE of the frozen menu):** الـ APK الحقيقي المُختبَر (v63) كان يُظهر القائمة ثم لا يستجيب لأي لمس.
+> السبب الجذري: `ProjectSettings/InputManager.asset` كان يحتوي 7 محاور فقط، بلا `Submit` ولا `Cancel`،
+> وبإعدادات خاطئة (`Horizontal`/`Vertical` بـ `invert: 1` و`positiveButton: Horizontal`، و`Mouse Y` على `axis: 0`).
+> بعد أول لمسة يختار `StandaloneInputModule` الزر كـ selected، وفي الإطار التالي يستدعي `Input.GetButtonDown("Submit")`
+> فيرمي `ArgumentException` داخل `Process()`، فيُجهَض معالجة المؤشر قبل `ProcessMouseEvent()` كل إطار → قائمة "معلّقة".
+> الإصلاح:
+> - `InputManager.asset` أُعيد إلى مجموعة المحاور القياسية الكاملة (11 محوراً: Horizontal/Vertical/Fire1-3/Jump/Mouse X-Y-ScrollWheel/Submit/Cancel).
+> - `EventSystem.sendNavigationEvents = false` في `UIManager` و`MobileInput` — لعبة لمس فقط، فلا يمكن لأي محور ناقص أن يقتل إدخال المؤشر مرة أخرى.
+> - `GameManager.StartMatch`: حماية من البدء المزدوج + إخفاء القائمة فوراً وطباعة "Generating world..." (بدل شاشة تبدو معلّقة) + watchdog 45 ثانية يعيد للقائمة بدل شاشة ميتة.
+> - `GameConfig` → `VersionCode 66` / `VersionName 66.0`، ونص القائمة `v66`.
+> requires a new Unity Cloud build (Build #6) to produce a new APK (v66).
+>
 > **v64 (freeze/perf fix):** بعد Build #4 (v63) الذي نجح but froze on menu/start، تم إصلاح أسباب التجمّد:
 > - `Prim.Mat` يُخزّن Material مؤقتاً حسب اللون (آلاف Materials → dozens) (أكبر سبب).
 > - `BotManager` يُنشئ 49 bot على عدة frames (coroutine).

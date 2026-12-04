@@ -26,6 +26,8 @@ namespace IronFront
         public float MatchTime;
 
         readonly List<GameObject> _world = new List<GameObject>();
+        bool _starting;
+        float _startBegin;
 
         void Awake()
         {
@@ -64,10 +66,25 @@ namespace IronFront
 
         public void StartMatch(MatchMode mode)
         {
+            // Guard: a double tap, or a scene callback plus a direct call, must never
+            // start two world builds at once (the second one would destroy the first).
+            if (_starting) return;
+
             Mode = mode;
             State = MatchState.Playing;
             MatchTime = 0f;
             AliveCount = GameConfig.TotalFighters;
+            _starting = true;
+            _startBegin = Time.unscaledTime;
+
+            // Leave the menu at once: building the world takes a moment on mobile, and a
+            // menu that stays on screen while the build runs looks exactly like a freeze.
+            if (UIManager.I != null)
+            {
+                UIManager.I.ShowHud();
+                UIManager.I.Toast("Generating world...");
+            }
+
             StartCoroutine(StartMatchRoutine());
         }
 
@@ -118,8 +135,9 @@ namespace IronFront
 
             yield return null;
 
-            if (UIManager.I != null) { UIManager.I.ShowHud(); UIManager.I.RefreshAlive(AliveCount); }
+            if (UIManager.I != null) { UIManager.I.ShowHud(); UIManager.I.RefreshAlive(AliveCount); UIManager.I.Toast("FIGHT!"); }
             if (MobileInput.I != null) MobileInput.I.Enable(true);
+            _starting = false;
         }
 
         void SetupCamera()
@@ -153,6 +171,14 @@ namespace IronFront
         void Update()
         {
             if (State == MatchState.Playing) MatchTime += Time.deltaTime;
+
+            // Watchdog: an aborted/blocked world build must never leave a dead screen.
+            if (_starting && Time.unscaledTime - _startBegin > 45f)
+            {
+                Debug.LogError("[IRON FRONT] World generation timed out; returning to the menu.");
+                ReturnToMenu();
+                if (UIManager.I != null) UIManager.I.Toast("World build failed. Please try again.");
+            }
         }
 
         void ClearWorld()
@@ -182,6 +208,8 @@ namespace IronFront
 
         public void ReturnToMenu()
         {
+            StopAllCoroutines();
+            _starting = false;
             ClearWorld();
             State = MatchState.Menu;
             if (MobileInput.I != null) MobileInput.I.Enable(false);

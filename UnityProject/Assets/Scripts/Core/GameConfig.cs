@@ -10,8 +10,8 @@ namespace IronFront
     {
         public const string ProductName = "IRON FRONT 3D";
         public const string PackageId = "com.ironfront.game";
-        public const int VersionCode = 65;
-        public const string VersionName = "65.0";
+        public const int VersionCode = 66;
+        public const string VersionName = "66.0";
 
         // Match
         public const int TotalFighters = 50;
