@@ -14,8 +14,9 @@ namespace IronFront
         Font _font;
         RectTransform _menu, _hud, _results;
         Image _healthFill, _armorFill;
-        Text _ammoText, _aliveText, _toast, _resultTitle, _resultBody;
+        Text _ammoText, _aliveText, _toast, _resultTitle, _resultBody, _status;
         float _toastT;
+        float _esCheck;
 
         void Awake()
         {
@@ -73,7 +74,17 @@ namespace IronFront
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = pos; rt.sizeDelta = size;
             var im = go.AddComponent<Image>(); im.color = bg;
-            var b = go.AddComponent<Button>(); b.onClick.AddListener(onClick);
+            var b = go.AddComponent<Button>();
+            b.interactable = true;
+            b.onClick.AddListener(() =>
+            {
+                // Proves from logcat that the tap reached the button, independently of
+                // whatever happens to the match afterwards.
+                Debug.Log("[IRON FRONT][UI] tap '" + label + "' | EventSystem=" +
+                          (EventSystem.current != null ? "ok" : "MISSING") + " | state=" +
+                          (GameManager.I != null ? GameManager.I.State.ToString() : "no-GameManager"));
+                if (onClick != null) onClick.Invoke();
+            });
 
             // Text as a child (reliable rendering; same-GO Text+Image can drop the label on some builds)
             var tgo = new GameObject("txt");
@@ -89,6 +100,46 @@ namespace IronFront
             return b;
         }
 
+        /// <summary>
+        /// Guarantees exactly one working EventSystem with a pointer module, parented to
+        /// the persistent GameRoot.
+        ///
+        /// This is the v67 root-cause fix for "the menu renders but tapping SOLO does
+        /// nothing": the EventSystem used to be created as a plain root object, so it was
+        /// not part of the DontDestroyOnLoad GameRoot that owns the canvas. Any scene
+        /// change could take it away from the canvas; the canvas kept drawing (it lives in
+        /// GameRoot) while no pointer module existed to translate a tap into a Button
+        /// click, so every button silently stopped answering. Keeping it under GameRoot,
+        /// plus the self-heal in Update, makes that state impossible.
+        ///
+        /// Touch-only game: navigation events stay off, so the module never reads the
+        /// "Submit"/"Cancel"/"Horizontal" axes (a missing axis there throws inside
+        /// Process() and kills pointer input, which is what froze the v63 menu).
+        /// </summary>
+        public static EventSystem EnsureEventSystem(Transform owner)
+        {
+            var es = EventSystem.current;
+            if (es == null) es = FindObjectOfType<EventSystem>();
+
+            if (es != null)
+            {
+                if (es.GetComponent<BaseInputModule>() == null) es.gameObject.AddComponent<StandaloneInputModule>();
+                if (!es.gameObject.activeSelf) es.gameObject.SetActive(true);
+                es.sendNavigationEvents = false;
+                if (owner != null && es.transform.parent != owner) es.transform.SetParent(owner, false);
+                return es;
+            }
+
+            var go = new GameObject("EventSystem");
+            if (owner != null) go.transform.SetParent(owner, false);
+            es = go.AddComponent<EventSystem>();
+            go.AddComponent<StandaloneInputModule>();
+            es.sendNavigationEvents = false;
+            Debug.Log("[IRON FRONT][UI] EventSystem created under '" +
+                      (owner != null ? owner.name : "scene root") + "' (persistent).");
+            return es;
+        }
+
         void Build()
         {
             var go = new GameObject("UICanvas");
@@ -102,19 +153,7 @@ namespace IronFront
             cs.matchWidthOrHeight = 0.5f;
             go.AddComponent<GraphicRaycaster>();
 
-            var es = FindObjectOfType<EventSystem>();
-            if (es == null)
-            {
-                var esGo = new GameObject("EventSystem");
-                es = esGo.AddComponent<EventSystem>();
-                esGo.AddComponent<StandaloneInputModule>();
-            }
-
-            // Touch-only game: never run keyboard/gamepad navigation. This also keeps the
-            // input module away from the "Submit"/"Cancel" axes entirely, so a missing or
-            // malformed axis can never throw inside Process() and kill pointer input
-            // (which is exactly what froze the v63 menu).
-            if (es != null) es.sendNavigationEvents = false;
+            EnsureEventSystem(transform);
 
             BuildMenu();
             BuildHud();
@@ -131,7 +170,8 @@ namespace IronFront
             Btn(_menu, "SOLO", new Vector2(0f, 40f), new Vector2(560f, 110f), GameConfig.Gold, () => StartMode(MatchMode.Solo), GameConfig.Navy);
             Btn(_menu, "DUO", new Vector2(0f, -90f), new Vector2(560f, 110f), GameConfig.Blue, () => StartMode(MatchMode.Duo), Color.white);
             Btn(_menu, "SQUAD", new Vector2(0f, -220f), new Vector2(560f, 110f), GameConfig.Blue, () => StartMode(MatchMode.Squad), Color.white);
-            Txt(_menu, "v66  ·  Unity URP build", 22, new Color(0.7f, 0.75f, 0.8f), new Vector2(0f, -470f), new Vector2(1200f, 40f));
+            _status = Txt(_menu, "", 26, GameConfig.LightGold, new Vector2(0f, -350f), new Vector2(1500f, 50f));
+            Txt(_menu, "v67  ·  Unity URP build", 22, new Color(0.7f, 0.75f, 0.8f), new Vector2(0f, -470f), new Vector2(1200f, 40f));
         }
 
         void BuildHud()
@@ -187,7 +227,16 @@ namespace IronFront
 
         void StartMode(MatchMode mode)
         {
-            if (GameManager.I == null) return;
+            Debug.Log("[IRON FRONT][UI] StartMode(" + mode + ") requested.");
+            if (_status != null) _status.text = "STARTING " + mode.ToString().ToUpperInvariant() + " MATCH...";
+
+            if (GameManager.I == null)
+            {
+                Debug.LogError("[IRON FRONT][UI] StartMode aborted: GameManager.I is null.");
+                if (_status != null) _status.text = "START FAILED: the game root never booted";
+                return;
+            }
+
             GameManager.I.PendingMode = mode;
             GameManager.I.LoadScene("MainGame");
         }
@@ -200,6 +249,7 @@ namespace IronFront
 
         public void ShowMenu()
         {
+            if (_status != null) _status.text = "";
             if (_menu != null) _menu.gameObject.SetActive(true);
             if (_hud != null) _hud.gameObject.SetActive(false);
             if (_results != null) _results.gameObject.SetActive(false);
@@ -249,6 +299,18 @@ namespace IronFront
 
         void Update()
         {
+            // Self-heal: the canvas can only answer a tap while an EventSystem exists.
+            _esCheck += Time.unscaledDeltaTime;
+            if (_esCheck >= 2f)
+            {
+                _esCheck = 0f;
+                if (EventSystem.current == null)
+                {
+                    Debug.LogWarning("[IRON FRONT][UI] EventSystem is missing at runtime; recreating it.");
+                    EnsureEventSystem(transform);
+                }
+            }
+
             if (_toastT > 0f && _toast != null)
             {
                 _toastT -= Time.deltaTime;

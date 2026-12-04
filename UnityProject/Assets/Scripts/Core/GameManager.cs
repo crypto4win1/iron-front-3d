@@ -28,6 +28,8 @@ namespace IronFront
         readonly List<GameObject> _world = new List<GameObject>();
         bool _starting;
         float _startBegin;
+        string _lastStage = "none";
+        int _errorsLogged;
 
         void Awake()
         {
@@ -41,12 +43,39 @@ namespace IronFront
                 SystemInfo.systemMemorySize));
             SaveSystem.Load();
             SceneManager.sceneLoaded += OnSceneLoaded;
+
+            // Every uncaught exception is re-logged with a stable tag, so a device log
+            // always shows why the flow stopped instead of silently doing nothing.
+            Application.logMessageReceived += OnLogMessage;
+
+            Debug.Log("[IRON FRONT][BOOT] build scenes (" + SceneManager.sceneCountInBuildSettings + "): " + BuildSceneList());
+        }
+
+        /// <summary>Names of every scene compiled into this build, for a device log.</summary>
+        public static string BuildSceneList()
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
+            {
+                string path = SceneUtility.GetScenePathByBuildIndex(i);
+                sb.Append(System.IO.Path.GetFileNameWithoutExtension(path)).Append(' ');
+            }
+            return sb.Length == 0 ? "(none)" : sb.ToString().Trim();
+        }
+
+        void OnLogMessage(string condition, string stackTrace, LogType type)
+        {
+            if (type != LogType.Exception && type != LogType.Error && type != LogType.Assert) return;
+            if (condition != null && condition.StartsWith("[IRON FRONT]")) return; // already tagged
+            if (_errorsLogged++ >= 40) return;
+            Debug.LogError("[IRON FRONT][EXC] " + condition + "\n" + stackTrace);
         }
 
         void OnDestroy()
         {
             if (I != this) return;
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            Application.logMessageReceived -= OnLogMessage;
             I = null;
         }
 
@@ -57,15 +86,50 @@ namespace IronFront
 
         void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            Debug.Log("[IRON FRONT][FLOW] scene loaded: " + scene.name + " (mode=" + mode + ", index=" + scene.buildIndex + ")");
+
+            // The canvas only answers taps while a pointer module exists; re-assert it on
+            // every scene change instead of trusting the object that survived.
+            UIManager.EnsureEventSystem(transform);
+
             if (scene.name == "MainGame") StartMatch(PendingMode);
             else if (scene.name == "MainMenu" && State != MatchState.Menu) ReturnToMenu();
         }
 
-        /// <summary>Loads a build-scene by name, degrading gracefully if it is absent.</summary>
+        /// <summary>
+        /// Loads a build scene by name with explicit begin/ready logs. It never fakes a
+        /// match inside the menu scene: if the battle scene is missing from the APK the
+        /// log says exactly which scenes the build does contain.
+        /// </summary>
         public void LoadScene(string sceneName)
         {
-            if (Application.CanStreamedLevelBeLoaded(sceneName)) SceneManager.LoadScene(sceneName);
-            else if (sceneName == "MainGame") StartMatch(PendingMode);
+            Debug.Log("[IRON FRONT][FLOW] LoadScene('" + sceneName + "') requested | canLoad=" +
+                      Application.CanStreamedLevelBeLoaded(sceneName) + " | scenes=" + BuildSceneList());
+            StartCoroutine(LoadSceneLogged(sceneName));
+        }
+
+        IEnumerator LoadSceneLogged(string sceneName)
+        {
+            float t0 = Time.realtimeSinceStartup;
+
+            if (!Application.CanStreamedLevelBeLoaded(sceneName))
+            {
+                Debug.LogError("[IRON FRONT][FLOW] Scene '" + sceneName + "' is not in this build. Available: " + BuildSceneList());
+                if (UIManager.I != null) UIManager.I.Toast("Battle scene missing from this build.");
+                yield break;
+            }
+
+            AsyncOperation op = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
+            if (op == null)
+            {
+                Debug.LogError("[IRON FRONT][FLOW] LoadSceneAsync('" + sceneName + "') returned null.");
+                yield break;
+            }
+
+            Debug.Log("[IRON FRONT][FLOW] loading '" + sceneName + "' ...");
+            while (!op.isDone) yield return null;
+            Debug.Log(string.Format("[IRON FRONT][FLOW] scene '{0}' ready in {1} ms | active={2}",
+                sceneName, Mathf.RoundToInt((Time.realtimeSinceStartup - t0) * 1000f), SceneManager.GetActiveScene().name));
         }
 
         public void StartMatch(MatchMode mode)
@@ -108,73 +172,105 @@ namespace IronFront
             var sw = System.Diagnostics.Stopwatch.StartNew();
             float last = 0f;
 
-            LogStage("toast", sw, ref last);
-            if (UIManager.I != null) UIManager.I.Toast("Loading world...");
-            LogStage("toast-ui", sw, ref last);
-            yield return null;
-            LogStage("first-frame", sw, ref last);
+            try
+            {
+                Step("toast");
+                if (UIManager.I != null) UIManager.I.Toast("Loading world...");
+                LogStage("toast", sw, ref last);
+                yield return null;
+                LogStage("first-frame", sw, ref last);
 
-            ClearWorld();
-            LogStage("clear-world", sw, ref last);
+                Step("clear-world");
+                ClearWorld();
+                LogStage("clear-world", sw, ref last);
 
-            var world = new GameObject("World");
-            WorldRoot = world.transform;
-            _world.Add(world);
-            LogStage("world-root", sw, ref last);
+                var world = new GameObject("World");
+                WorldRoot = world.transform;
+                _world.Add(world);
+                LogStage("world-root", sw, ref last);
 
-            MapResult map = default;
-            yield return StartCoroutine(MapGenerator.Build(WorldRoot, WorldSeed, r => map = r));
-            LogStage("map-build", sw, ref last);
+                Step("map-build");
+                MapResult map = default;
+                yield return StartCoroutine(MapGenerator.Build(WorldRoot, WorldSeed, r => map = r));
+                LogStage("map-build", sw, ref last);
 
-            // Player
-            var pgo = new GameObject("Player");
-            pgo.transform.SetParent(WorldRoot, false);
-            pgo.transform.position = map.playerSpawn;
-            pgo.AddComponent<CharacterController>();
-            Player = pgo.AddComponent<PlayerController>();
-            pgo.AddComponent<PlayerCombat>();
-            LogStage("player", sw, ref last);
+                // Player
+                Step("player");
+                var pgo = new GameObject("Player");
+                pgo.transform.SetParent(WorldRoot, false);
+                pgo.transform.position = map.playerSpawn;
+                pgo.AddComponent<CharacterController>();
+                Player = pgo.AddComponent<PlayerController>();
+                pgo.AddComponent<PlayerCombat>();
+                LogStage("player", sw, ref last);
 
-            SetupCamera();
-            LogStage("camera", sw, ref last);
+                Step("camera");
+                SetupCamera();
+                LogStage("camera", sw, ref last);
 
-            // Systems
-            var loot = new GameObject("Loot");
-            loot.transform.SetParent(WorldRoot, false);
-            yield return StartCoroutine(LootManager.SpawnRoutine(loot.transform, map.interiors));
-            LogStage("loot", sw, ref last);
+                // Systems
+                Step("loot");
+                var loot = new GameObject("Loot");
+                loot.transform.SetParent(WorldRoot, false);
+                yield return StartCoroutine(LootManager.SpawnRoutine(loot.transform, map.interiors));
+                LogStage("loot", sw, ref last);
 
-            var bots = new GameObject("Bots");
-            bots.transform.SetParent(WorldRoot, false);
-            bots.AddComponent<BotManager>();
-            LogStage("bots", sw, ref last);
+                Step("bots");
+                var bots = new GameObject("Bots");
+                bots.transform.SetParent(WorldRoot, false);
+                bots.AddComponent<BotManager>();
+                LogStage("bots", sw, ref last);
 
-            var zone = new GameObject("SafeZone");
-            zone.transform.SetParent(WorldRoot, false);
-            zone.AddComponent<SafeZone>();
-            LogStage("safe-zone", sw, ref last);
+                Step("safe-zone");
+                var zone = new GameObject("SafeZone");
+                zone.transform.SetParent(WorldRoot, false);
+                zone.AddComponent<SafeZone>();
+                LogStage("safe-zone", sw, ref last);
 
-            var drops = new GameObject("Drops");
-            drops.transform.SetParent(WorldRoot, false);
-            drops.AddComponent<DropSystem>();
-            LogStage("drops", sw, ref last);
+                Step("drops");
+                var drops = new GameObject("Drops");
+                drops.transform.SetParent(WorldRoot, false);
+                drops.AddComponent<DropSystem>();
+                LogStage("drops", sw, ref last);
 
-            var wheel = new GameObject("LuckyWheel");
-            wheel.transform.SetParent(WorldRoot, false);
-            wheel.AddComponent<LuckyWheel>();
-            LogStage("lucky-wheel", sw, ref last);
+                Step("lucky-wheel");
+                var wheel = new GameObject("LuckyWheel");
+                wheel.transform.SetParent(WorldRoot, false);
+                wheel.AddComponent<LuckyWheel>();
+                LogStage("lucky-wheel", sw, ref last);
 
-            yield return null;
-            LogStage("second-frame", sw, ref last);
+                Step("second-frame");
+                yield return null;
+                LogStage("second-frame", sw, ref last);
 
-            if (UIManager.I != null) { UIManager.I.ShowHud(); UIManager.I.RefreshAlive(AliveCount); UIManager.I.Toast("FIGHT!"); }
-            LogStage("hud", sw, ref last);
-            if (MobileInput.I != null) MobileInput.I.Enable(true);
-            LogStage("mobile-input", sw, ref last);
-            _starting = false;
+                Step("hud");
+                if (UIManager.I != null) { UIManager.I.ShowHud(); UIManager.I.RefreshAlive(AliveCount); UIManager.I.Toast("FIGHT!"); }
+                LogStage("hud", sw, ref last);
 
-            Debug.Log(string.Format("[IRON FRONT][STARTUP] ===== StartMatch done in {0} ms | interiors={1} | spawn={2}",
-                Mathf.RoundToInt(sw.ElapsedMilliseconds), map.interiors != null ? map.interiors.Count : 0, map.playerSpawn));
+                Step("mobile-input");
+                if (MobileInput.I != null) MobileInput.I.Enable(true);
+                LogStage("mobile-input", sw, ref last);
+
+                Step("done");
+                Debug.Log(string.Format("[IRON FRONT][STARTUP] ===== StartMatch done in {0} ms | mode={1} | interiors={2} | spawn={3}",
+                    Mathf.RoundToInt(sw.ElapsedMilliseconds), Mode,
+                    map.interiors != null ? map.interiors.Count : 0, map.playerSpawn));
+            }
+            finally
+            {
+                // Runs even if a stage throws: the start flag can never stay stuck, and the
+                // log names the last stage that was entered.
+                _starting = false;
+                Debug.Log("[IRON FRONT][STARTUP] ===== routine exit after " +
+                          Mathf.RoundToInt(sw.ElapsedMilliseconds) + " ms | lastStage=" + _lastStage);
+            }
+        }
+
+        /// <summary>Marks the stage that is about to run, before it can block.</summary>
+        void Step(string stage)
+        {
+            _lastStage = stage;
+            Debug.Log("[IRON FRONT][STARTUP] >> " + stage);
         }
 
         /// <summary>Logs one build stage with its own duration and the running total.</summary>
@@ -221,7 +317,7 @@ namespace IronFront
             // Watchdog: an aborted/blocked world build must never leave a dead screen.
             if (_starting && Time.unscaledTime - _startBegin > 45f)
             {
-                Debug.LogError("[IRON FRONT] World generation timed out; returning to the menu.");
+                Debug.LogError("[IRON FRONT] World generation timed out after 45 s; last stage entered = " + _lastStage + ". Returning to the menu.");
                 ReturnToMenu();
                 if (UIManager.I != null) UIManager.I.Toast("World build failed. Please try again.");
             }

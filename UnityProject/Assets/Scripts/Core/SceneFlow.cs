@@ -14,14 +14,26 @@ namespace IronFront
         {
             Application.targetFrameRate = 60;
             Screen.orientation = ScreenOrientation.LandscapeLeft;
+            Debug.Log("[IRON FRONT][FLOW] Loading screen start | next='" + NextScene +
+                      "' | canLoad=" + Application.CanStreamedLevelBeLoaded(NextScene) +
+                      " | scenes=" + GameManager.BuildSceneList());
+
             float t = 0f;
             while (t < MinSeconds)
             {
                 t += Time.unscaledDeltaTime;
                 yield return null;
             }
-            if (Application.CanStreamedLevelBeLoaded(NextScene)) SceneManager.LoadScene(NextScene);
-            else Debug.LogWarning("[IRON FRONT] Scene not in build settings: " + NextScene);
+
+            if (!Application.CanStreamedLevelBeLoaded(NextScene))
+            {
+                Debug.LogError("[IRON FRONT][FLOW] Loading screen: '" + NextScene + "' is not in this build. Available: " +
+                               GameManager.BuildSceneList());
+                yield break;
+            }
+
+            Debug.Log("[IRON FRONT][FLOW] Loading screen -> LoadScene('" + NextScene + "')");
+            SceneManager.LoadScene(NextScene);
         }
     }
 }

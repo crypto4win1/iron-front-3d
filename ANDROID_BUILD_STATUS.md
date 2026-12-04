@@ -1,8 +1,54 @@
 # حالة بناء Android (سحابي)
 
-آخر تحديث: 2026-12-03 — كل ما هنا يُنفَّذ على خوادم GitHub أو Unity Cloud فقط.
+آخر تحديث: 2026-12-04 — كل ما هنا يُنفَّذ على خوادم GitHub أو Unity Cloud فقط.
 
-> **v66 (ROOT CAUSE of the frozen menu):** الـ APK الحقيقي المُختبَر (v63) كان يُظهر القائمة ثم لا يستجيب لأي لمس.
+> ### v67 — السبب الجذري الثاني: القائمة تُرسم ولا تستجيب للَّمس
+>
+> فحص كامل لمسار `Loading → MainMenu → SOLO` أثبت أن **البناء سليم** (المشاهد الثلاثة موجودة ومفعّلة في
+> `EditorBuildSettings.asset`، أزرار SOLO/DUO/SQUAD مربوطة عبر `Button.onClick.AddListener`، ولا لوحة شفافة
+> تحجب اللمس، و`activeInputHandler = 0` أي Input Manager القديم ليعمل `StandaloneInputModule`).
+>
+> **الخلل:** كان `EventSystem` يُنشأ كـ GameObject جذري مستقل، لا كابنٍ لـ `GameRoot` المحمي بـ `DontDestroyOnLoad`،
+> بينما `UICanvas` نفسه ابن لـ `GameRoot`. أي تحميل مشهد بوضع `Single` (Loading ← MainMenu) قد يُسقط ذلك
+> الـ EventSystem، فتبقى اللوحة **تُرسم** (لأنها في GameRoot) بينما **لا يوجد أي Pointer Input Module** يحوّل
+> اللمسة إلى `Button.onClick`. النتيجة الحرفية لما رآه المستخدم: القائمة ظاهرة، والضغط على SOLO لا يفعل شيئاً،
+> بلا استثناء وبلا سطر في السجل — ولهذا لم يُصلحه إصلاح `InputManager.asset` في v66.
+>
+> **الإصلاح في `Assets/Scripts/UI/UIManager.cs`:**
+> - `UIManager.EnsureEventSystem(Transform owner)` — نقطة واحدة تضمن وجود EventSystem واحد سليم مع
+>   `StandaloneInputModule`، وتُنشئه **تحت GameRoot** (أي داخل مشهد DontDestroyOnLoad) فيصبح بنفس عمر اللوحة.
+> - إعادة تأكيده عند **كل** تغيير مشهد (`GameManager.OnSceneLoaded`) وكل ثانيتين في `UIManager.Update`
+>   (إن اختفى → يُعاد إنشاؤه مع `Debug.LogWarning`).
+> - `MobileInput` يستخدم نفس الدالة بدل نسخته الخاصة — EventSystem واحد فقط.
+>
+> **تشخيص مضمّن (logcat):**
+> | الوسم | ماذا يثبت |
+> |---|---|
+> | `[IRON FRONT][BOOT] build scenes (3): Loading MainMenu MainGame` | أن مشهد المعركة فعلاً داخل الـ APK |
+> | `[IRON FRONT][INPUT] down XxY \| EventSystem=ok/MISSING \| hits=N \| top=...` | أن اللمسة وصلت الشاشة، وهل أصابت زراً |
+> | `[IRON FRONT][UI] tap 'SOLO' \| EventSystem=ok \| state=Menu` | أن `Button.onClick` اشتغل فعلاً |
+> | `[IRON FRONT][UI] StartMode(Solo) requested.` | أن المعالج انتقل لبدء المباراة |
+> | `[IRON FRONT][FLOW] loading 'MainGame' ... → scene 'MainGame' ready in N ms` | أن تحميل المشهد بدأ واكتمل |
+> | `[IRON FRONT][STARTUP] >> stage` + `stage N ms (total M ms)` | مهلة كل مرحلة من بناء المباراة |
+> | `[IRON FRONT][STARTUP] ===== routine exit after N ms \| lastStage=...` | آخر مرحلة دخلها البناء حتى لو حصل استثناء (finally) |
+> | `[IRON FRONT][EXC] ...` | أي استثناء غير ملتقط مع الـ stack trace |
+>
+> **إضافات أخرى في v67:**
+> - `StartMode` يطبع ويُظهر `STARTING SOLO MATCH...` تحت الأزرار فوراً — تغذية راجعة بدل "لم يحدث شيء".
+> - `GameManager.LoadScene` أصبح `LoadSceneAsync` بسجل بداية/نهاية، و**أُزيل** المسار الذي كان يبني العالم
+>   داخل مشهد القائمة إذا كان `MainGame` مفقوداً (كان يمكن أن يُنتج "مباراة" بلا مشهد معركة).
+> - `StartMatchRoutine` محاط بـ `try/finally` فتُصفَّر `_starting` دائماً، والـ watchdog (45 ثانية) يذكر `lastStage`.
+> - `GameConfig` → `VersionCode 67` / `VersionName 67.0` ونص القائمة `v67`.
+>
+> **الخطوة التالية:** Build جديد على Unity Cloud من آخر commit على `unity-urp-migration` (target `android-apk`،
+> APK لا AAB، Debug keystore)، ثم على الجهاز:
+> `adb logcat -s Unity | grep "IRON FRONT"` — وإن ظهر `[INPUT] ... EventSystem=MISSING` أو `hits=0` فهذا يحدد
+> السبب بدقة في ثانية واحدة.
+>
+> **لم يُختبر على جهاز:** لا يوجد Unity Editor ولا جهاز أندرويد ولا مفاتيح Unity Build Automation في هذه البيئة،
+> لذلك لا يُدّعى أن الإصلاح مُثبَت — الدليل الوحيد المتاح هو المراجعة الساكنة + الفحص الآلي (39 فحصاً).
+
+> **v66 (ROOT CAUSE of the frozen menu — الإدخال/المحاور):** الـ APK الحقيقي المُختبَر (v63) كان يُظهر القائمة ثم لا يستجيب لأي لمس.
 > السبب الجذري: `ProjectSettings/InputManager.asset` كان يحتوي 7 محاور فقط، بلا `Submit` ولا `Cancel`،
 > وبإعدادات خاطئة (`Horizontal`/`Vertical` بـ `invert: 1` و`positiveButton: Horizontal`، و`Mouse Y` على `axis: 0`).
 > بعد أول لمسة يختار `StandaloneInputModule` الزر كـ selected، وفي الإطار التالي يستدعي `Input.GetButtonDown("Submit")`

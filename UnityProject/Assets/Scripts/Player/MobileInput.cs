@@ -111,14 +111,8 @@ namespace IronFront
             scaler.matchWidthOrHeight = 0.5f;
             _controls.AddComponent<GraphicRaycaster>();
 
-            var es = FindObjectOfType<EventSystem>();
-            if (es == null)
-            {
-                var esGo = new GameObject("EventSystem");
-                es = esGo.AddComponent<EventSystem>();
-                esGo.AddComponent<StandaloneInputModule>();
-            }
-            if (es != null) es.sendNavigationEvents = false;
+            // One shared, persistent EventSystem for every runtime canvas (menu + controls).
+            UIManager.EnsureEventSystem(transform);
 
             // Joystick (bottom-left)
             var joyRt = Rt(_controls.transform, "Joystick", Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(240f, 240f), new Vector2(250f, 250f));

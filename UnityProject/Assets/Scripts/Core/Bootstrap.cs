@@ -21,6 +21,9 @@ namespace IronFront
             root.AddComponent<UIManager>();
             root.AddComponent<MobileInput>();
             root.AddComponent<PerformanceManager>();
+            // Device-side tap diagnostics: every finger-down is logged with the UI
+            // element it hit, so a stuck menu can be diagnosed from logcat alone.
+            root.AddComponent<InputProbe>();
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.52f, 0.58f, 0.66f);

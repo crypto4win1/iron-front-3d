@@ -25,8 +25,17 @@ The following are not yet implemented or only partially implemented.
 ## Verification caveats
 - The code **has been compiled** by Unity Cloud Build (Build #2 and #4 succeeded; the v64/v65 failures
   and their C# errors were fixed) — but never in a local Unity Editor.
-- A real Unity APK exists (v63 built from Build #4). It was installed and it froze on the menu; the root
-  cause (broken `InputManager.asset` axes) is fixed in v66, which still needs its own build.
+- A real Unity APK exists (v63 built from Build #4). It was installed and the menu did not respond to taps.
+  Two root causes were found and fixed in source, neither of them confirmed on a device yet:
+  1. v66 — broken `InputManager.asset` axes throwing inside `StandaloneInputModule.Process()`.
+  2. v67 — the `EventSystem` was created as a plain root object instead of a child of the persistent
+     `GameRoot`, so a `Single`-mode scene load could leave the canvas drawing with no pointer module:
+     buttons painted, no click, no exception. `UIManager.EnsureEventSystem` now owns it under `GameRoot`,
+     re-asserts it on every scene change, and self-heals every 2 s if it ever disappears.
+- v67 is source-only: it has not been built (no Unity Build Automation credentials in this environment) and
+  has not been run on an Android device. The menu-tap fix is therefore reasoned and instrumented, not
+  device-verified. Every tap, scene load and match stage now logs under `[IRON FRONT]` in logcat so the next
+  build pinpoints the exact stop point.
 - No FPS or memory measurements exist for this port; nothing here is measured on a device yet.
 - Startup is now instrumented (`[IRON FRONT][STARTUP]` stage timings in logcat) so the next freeze can be
   located to an exact stage instead of guessed.
