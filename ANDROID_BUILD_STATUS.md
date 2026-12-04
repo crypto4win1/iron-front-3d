@@ -1,3 +1,49 @@
+> ### v68 — السبب الجذري الثالث: الواجهة تُرسم فوق شاشة بيضاء (لا رسومات ولا عالم)
+>
+> الصورة المرسلة من الجهاز أظهرت HUD اللعبة (ALIVE: 50، أزرار FIRE/AIM/RUN ...) فوق خلفية بيضاء تماماً:
+> أي أن **الـ Canvas (ScreenSpaceOverlay) كان يُركَّب بواسطة المحرك** بينما **كاميرا URP لم تُنتج إطاراً**.
+> اللوحة لا تعتمد على الكاميرا، لذلك بقيت ظاهرة وحدها.
+>
+> **السبب الجذري:** ملف `Assets/Settings/URP-Renderer.asset` كُتب يدوياً بلا كتلة `shaders:` ولا
+> `postProcessData`. هذه الموارد يملؤها محرر Unity تلقائياً (`ResourceReloader`) **في المحرر فقط**، ولا يوجد
+> أي كود يملؤها في بناء Player. مع `m_IntermediateTextureMode: 1` (Always) يرسم URP المشهد في نسيج وسيط
+> ثم ينفّذ Blit أخير إلى الشاشة عبر `blitPS` — وبما أنه `null` في الـ APK، لم يصل أي بكسل إلى الشاشة.
+> لا استثناء ولا خطأ في السجل: شاشة فاضية (بيضاء) + واجهة تعمل. هذا يفسّر أيضاً لماذا لم يُصلح v66/v67 المشكلة.
+>
+> **الإصلاح:**
+> - `URP-Renderer.asset` أُعيد كتابته بكل موارد URP 14 المطلوبة: `shaders` (blitPS, copyDepthPS, samplingPS,
+>   stencilDeferredPS, fallbackErrorPS, materialErrorPS, coreBlitPS, coreBlitColorAndDepthPS, cameraMotionVector,
+>   objectMotionVector) و`postProcessData` و`xrSystemData` و`debugShaders` — بنفس GUIDات حزمة URP 14.0.8.
+> - `m_IntermediateTextureMode: 0` (Auto) و`m_RenderScale: 1` و`m_MSAA: 2` في `URP-Asset.asset` — لا نسيج وسيط
+>   ولا Blit إجباري عندما لا يوجد Post-processing.
+> - `Assets/Editor/ProjectSetup.cs`: قبل كل بناء يتحقق `NeedsRepair()` من وجود `postProcessData` وكل Shader في
+>   `shaders`، وإذا كان أي منها `null` يُعاد إنشاء الأصل من `CreateInstance<UniversalRendererData>()` (يملأ
+>   المحرر الموارد تلقائياً) — فلا يمكن أن يُشحن أصل نصف مهيأ مرة أخرى.
+> - `URP Lit` أُضيف إلى Always Included Shaders (المادة موجودة أصلاً في `Resources/Materials/IF_Lit.mat`).
+>
+> **تشخيص مضمّن جديد (`RenderDiag.cs` على GameRoot) — يثبت الحالة من logcat:**
+> | الوسم | ماذا يثبت |
+> |---|---|
+> | `[IRON FRONT][GFX] pipeline=UniversalRenderPipelineAsset \| shaderLevel=.. \| device='..'` | أي خط أنابيب فعّال على الجهاز |
+> | `[IRON FRONT][GFX] renderer[0] UniversalRendererData \| shaderResources=OK (N shaders) \| postProcessData=ok` | أن موارد URP مكتملة (أو `MISSING` مع أسماء الناقص) |
+> | `[IRON FRONT][GFX] camera ready \| clear=Skybox \| skybox=Skybox/Procedural \| culling=0xFFFFFFFF` | إعداد الكاميرا |
+> | `[IRON FRONT][GFX] renderers=.. visible=.. \| camera=.. \| pos=.. \| fov=..` | هل يوجد مجسم داخل مخروط الرؤية |
+> | `[IRON FRONT][GFX] RENDER CHECK colours=N -> 3D OK / BLANK FRAME` | **دليل فعلي**: الكاميرا تُصيَّر إلى RenderTexture ويُعدّ عدد الألوان المختلفة |
+>
+> **تحسينات الرسومات (v68):**
+> - 12 خامة إجرائية 512×512 (`tools/unity/gen_textures.py` → `Assets/Resources/Textures`): عشب، تراب، رمل،
+>   خرسانة، جبس، قرميد، خشب، معدن، صدأ، أسفلت، صخر، أوراق شجر، لحاء — كلها tileable مع `.meta` وGUID ثابت.
+> - `Prim` أصبح مكتبة مواد كاملة (`Smoothness`/`Metallic`/`Tiling` لكل سطح) + `Surf` (لوحة أسطح موحّدة)،
+>   والماء شفاف فعلياً (Blend/`_SURFACE_TYPE_TRANSPARENT`/RenderQueue Transparent).
+> - `MapGenerator` يستخدم الأسطح الحقيقية للأرض والطرق والمباني والأشجار والصخور والجسر والمركبات.
+> - سماء Procedural Skybox + ضباب جوي يطابق الأفق + إضاءة ثلاثية الاتجاه (Trilight) + شمس مرجعية.
+> - أزرار ثلاثية الأبعاد (`UIKit`): ظل + حافة سفلية بارزة + وجه مستدير 9-slice + لمعة علوية + أنيميشن ضغط،
+>   للقائمة (SOLO/DUO/SQUAD) ولأزرار اللعب (FIRE/AIM/JUMP/RUN ...).
+>
+> **لم يُبنَ ولم يُختبر:** لا Unity Editor ولا جهاز ولا مفاتيح UBA في هذه البيئة. المطلوب: Build على Unity Cloud
+> (target `android-apk`، APK، Debug keystore) من آخر commit، ثم:
+> `adb logcat -s Unity | grep -E "IRON FRONT.*(GFX|STARTUP)"` — يجب أن يظهر `RENDER CHECK ... 3D OK`.
+
 # حالة بناء Android (سحابي)
 
 آخر تحديث: 2026-12-04 — كل ما هنا يُنفَّذ على خوادم GitHub أو Unity Cloud فقط.

@@ -67,36 +67,17 @@ namespace IronFront
 
         Button Btn(Transform parent, string label, Vector2 pos, Vector2 size, Color bg, UnityAction onClick, Color textColor)
         {
-            var go = new GameObject("btn_" + label);
-            var rt = go.AddComponent<RectTransform>();
-            rt.SetParent(parent, false);
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.anchoredPosition = pos; rt.sizeDelta = size;
-            var im = go.AddComponent<Image>(); im.color = bg;
-            var b = go.AddComponent<Button>();
-            b.interactable = true;
-            b.onClick.AddListener(() =>
-            {
-                // Proves from logcat that the tap reached the button, independently of
-                // whatever happens to the match afterwards.
-                Debug.Log("[IRON FRONT][UI] tap '" + label + "' | EventSystem=" +
-                          (EventSystem.current != null ? "ok" : "MISSING") + " | state=" +
-                          (GameManager.I != null ? GameManager.I.State.ToString() : "no-GameManager"));
-                if (onClick != null) onClick.Invoke();
-            });
-
-            // Text as a child (reliable rendering; same-GO Text+Image can drop the label on some builds)
-            var tgo = new GameObject("txt");
-            var trt = tgo.AddComponent<RectTransform>();
-            trt.SetParent(rt, false);
-            trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;
-            trt.offsetMin = Vector2.zero; trt.offsetMax = Vector2.zero;
-            var t = tgo.AddComponent<Text>();
-            t.text = label; t.font = F(); t.fontSize = Mathf.RoundToInt(size.y * 0.42f);
-            t.color = textColor; t.alignment = TextAnchor.MiddleCenter; t.raycastTarget = false;
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
+            // Raised 3D button: drop shadow, extruded lip, rounded face, gloss and a press
+            // animation (UIKit). The click log stays so a device log always proves the tap
+            // reached the button, whatever happens to the match afterwards.
+            var b = UIKit.Raised(parent, label, pos, size, bg, textColor, F(),
+                Mathf.RoundToInt(size.y * 0.40f), () =>
+                {
+                    Debug.Log("[IRON FRONT][UI] tap '" + label + "' | EventSystem=" +
+                              (EventSystem.current != null ? "ok" : "MISSING") + " | state=" +
+                              (GameManager.I != null ? GameManager.I.State.ToString() : "no-GameManager"));
+                    if (onClick != null) onClick.Invoke();
+                });
             return b;
         }
 
@@ -165,13 +146,26 @@ namespace IronFront
         {
             var p = Panel(_canvas.transform, "Menu", GameConfig.Navy);
             _menu = p.rectTransform;
-            Txt(_menu, "IRON FRONT 3D", 78, GameConfig.Gold, new Vector2(0f, 300f), new Vector2(1600f, 120f));
+
+            // Depth backdrop: a lighter band behind the title and a gradient wash that
+            // fades to black at the bottom, so the menu does not look like a flat sheet.
+            var wash = Panel(_menu, "MenuGloss", new Color(0.10f, 0.16f, 0.24f, 0.75f));
+            wash.rectTransform.anchorMin = new Vector2(0f, 0.55f);
+            wash.rectTransform.anchorMax = new Vector2(1f, 1f);
+            wash.rectTransform.offsetMin = Vector2.zero;
+            wash.rectTransform.offsetMax = Vector2.zero;
+
+            var title = Txt(_menu, "IRON FRONT 3D", 80, GameConfig.Gold, new Vector2(0f, 300f), new Vector2(1600f, 120f));
+            title.fontStyle = FontStyle.Bold;
             Txt(_menu, "BATTLE ROYALE  ·  50 FIGHTERS  ·  4 DROPS", 30, GameConfig.LightGold, new Vector2(0f, 200f), new Vector2(1600f, 60f));
-            Btn(_menu, "SOLO", new Vector2(0f, 40f), new Vector2(560f, 110f), GameConfig.Gold, () => StartMode(MatchMode.Solo), GameConfig.Navy);
-            Btn(_menu, "DUO", new Vector2(0f, -90f), new Vector2(560f, 110f), GameConfig.Blue, () => StartMode(MatchMode.Duo), Color.white);
-            Btn(_menu, "SQUAD", new Vector2(0f, -220f), new Vector2(560f, 110f), GameConfig.Blue, () => StartMode(MatchMode.Squad), Color.white);
-            _status = Txt(_menu, "", 26, GameConfig.LightGold, new Vector2(0f, -350f), new Vector2(1500f, 50f));
-            Txt(_menu, "v67  ·  Unity URP build", 22, new Color(0.7f, 0.75f, 0.8f), new Vector2(0f, -470f), new Vector2(1200f, 40f));
+
+            Btn(_menu, "SOLO", new Vector2(0f, 40f), new Vector2(560f, 112f), GameConfig.Gold, () => StartMode(MatchMode.Solo), GameConfig.Navy);
+            Btn(_menu, "DUO", new Vector2(0f, -92f), new Vector2(560f, 112f), GameConfig.Blue, () => StartMode(MatchMode.Duo), Color.white);
+            Btn(_menu, "SQUAD", new Vector2(0f, -224f), new Vector2(560f, 112f), GameConfig.Blue, () => StartMode(MatchMode.Squad), Color.white);
+
+            _status = Txt(_menu, "", 26, GameConfig.LightGold, new Vector2(0f, -352f), new Vector2(1500f, 50f));
+            Txt(_menu, "v68  ·  URP textured world  ·  offline bots", 22, new Color(0.72f, 0.77f, 0.82f),
+                new Vector2(0f, -470f), new Vector2(1200f, 40f));
         }
 
         void BuildHud()

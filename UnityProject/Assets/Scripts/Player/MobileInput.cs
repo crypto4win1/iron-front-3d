@@ -91,10 +91,39 @@ namespace IronFront
 
         HoldButton Btn(string name, string label, Vector2 anchor, Vector2 pos, Vector2 size, Color col, out Button button)
         {
+            // Round 3D button: shadow, darker lip, face, gloss and a press animation, so
+            // the controls read as physical keys instead of flat squares.
+            var sh = Rt(_controls.transform, name + "_sh", anchor, anchor, new Vector2(0.5f, 0.5f),
+                        pos + new Vector2(0f, -8f), size + new Vector2(10f, 10f));
+            var shIm = Img(sh, new Color(0f, 0f, 0f, 0.35f));
+            shIm.sprite = UIKit.Circle;
+            shIm.raycastTarget = false;
+
+            var lip = Rt(_controls.transform, name + "_lip", anchor, anchor, new Vector2(0.5f, 0.5f),
+                         pos + new Vector2(0f, -5f), size);
+            var lipIm = Img(lip, UIKit.Darken(col, 0.5f));
+            lipIm.sprite = UIKit.Circle;
+            lipIm.raycastTarget = false;
+
             var rt = Rt(_controls.transform, name, anchor, anchor, new Vector2(0.5f, 0.5f), pos, size);
-            Img(rt, col);
+            var im = Img(rt, col);
+            im.sprite = UIKit.Circle;
+            im.type = Image.Type.Simple;
+
             button = rt.gameObject.AddComponent<Button>();
-            Label(rt, label, Mathf.Min(size.x, size.y) * 0.32f, Color.white);
+            button.targetGraphic = im;
+
+            var gloss = Rt(rt, "gloss", new Vector2(0f, 0.62f), new Vector2(1f, 1f),
+                           new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            var glossIm = Img(gloss, new Color(1f, 1f, 1f, 0.16f));
+            glossIm.sprite = UIKit.Circle;
+            glossIm.raycastTarget = false;
+            glossIm.rectTransform.offsetMin = new Vector2(6f, 2f);
+            glossIm.rectTransform.offsetMax = new Vector2(-6f, -6f);
+
+            Label(rt, label, Mathf.Min(size.x, size.y) * 0.30f, Color.white);
+            var press = rt.gameObject.AddComponent<Press3D>();
+            press.depth = 4f;
             return rt.gameObject.AddComponent<HoldButton>();
         }
 

@@ -298,10 +298,22 @@ namespace IronFront
                 camGo = cam.gameObject;
             }
 
+            cam.enabled = true;
             cam.fieldOfView = 65f;
-            cam.nearClipPlane = 0.1f;
+            cam.nearClipPlane = 0.35f;
             cam.farClipPlane = 2500f;
             cam.depth = 5;
+            // The camera must never be left drawing nothing: full layer mask, a real sky
+            // (or its horizon colour if the skybox shader is unavailable) and HDR off.
+            cam.cullingMask = ~0;
+            cam.clearFlags = RenderSettings.skybox != null ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.66f, 0.73f, 0.80f);
+            cam.allowHDR = false;
+            cam.allowMSAA = true;
+            Debug.Log("[IRON FRONT][GFX] camera ready | clear=" + cam.clearFlags +
+                      " | skybox=" + (RenderSettings.skybox != null ? RenderSettings.skybox.shader.name : "none") +
+                      " | culling=0x" + cam.cullingMask.ToString("X") +
+                      " | forward=" + cam.transform.forward.ToString("F2"));
 
             var rig = camGo.GetComponent<PlayerCamera>();
             if (rig == null) rig = camGo.AddComponent<PlayerCamera>();

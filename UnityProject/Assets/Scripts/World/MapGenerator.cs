@@ -106,7 +106,7 @@ namespace IronFront
             var go = new GameObject("Terrain");
             go.transform.SetParent(root, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = Prim.Mat(new Color(0.30f, 0.42f, 0.22f));
+            go.AddComponent<MeshRenderer>().sharedMaterial = Surf.Grass;
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
         }
 
@@ -115,7 +115,7 @@ namespace IronFront
             var water = Prim.Cube(root,
                 new Vector3(0f, GameConfig.WaterLevel - 0.6f, -200f),
                 new Vector3(GameConfig.MapWidth, 1f, GameConfig.MapDepth),
-                new Color(0.09f, 0.28f, 0.55f, 0.85f), false);
+                Surf.Water, false);
             water.name = "Water";
         }
 
@@ -194,11 +194,11 @@ namespace IronFront
             var c = new Vector3(center.x, floorY, center.z);
             _footprints.Add(new Vector2(center.x, center.z));
 
-            Prim.Cube(root, c + new Vector3(0f, 2.5f, 0f), new Vector3(sx, 5f, sz), new Color(0.35f, 0.35f, 0.38f), true).name = "Foundation";
-            Prim.Cube(root, c + new Vector3(0f, -0.1f, 0f), new Vector3(sx, 0.3f, sz), new Color(0.55f, 0.5f, 0.42f), true).name = "Floor";
-            Prim.Cube(root, c + new Vector3(0f, h, 0f), new Vector3(sx + 0.6f, 0.3f, sz + 0.6f), new Color(0.35f, 0.3f, 0.26f), true).name = "Roof";
+            Prim.Cube(root, c + new Vector3(0f, 2.5f, 0f), new Vector3(sx, 5f, sz), Surf.Concrete, true).name = "Foundation";
+            Prim.Cube(root, c + new Vector3(0f, -0.1f, 0f), new Vector3(sx, 0.3f, sz), Surf.Wood, true).name = "Floor";
+            Prim.Cube(root, c + new Vector3(0f, h, 0f), new Vector3(sx + 0.6f, 0.3f, sz + 0.6f), Surf.Roof, true).name = "Roof";
 
-            Color wall = new Color(0.78f, 0.74f, 0.66f);
+            Material wall = Surf.Plaster;
             float t = 0.4f;
             Prim.Cube(root, c + new Vector3(0f, h / 2f, sz / 2f), new Vector3(sx, h, t), wall);
             Prim.Cube(root, c + new Vector3(-sx / 2f, h / 2f, 0f), new Vector3(t, h, sz), wall);
@@ -214,13 +214,13 @@ namespace IronFront
             var pivot = new GameObject("Door");
             pivot.transform.SetParent(root, false);
             pivot.transform.position = c + new Vector3(-gap / 2f, 0f, -sz / 2f);
-            var leaf = Prim.Cube(pivot.transform, Vector3.zero, new Vector3(gap, h * 0.92f, 0.12f), new Color(0.5f, 0.34f, 0.2f));
+            var leaf = Prim.Cube(pivot.transform, Vector3.zero, new Vector3(gap, h * 0.92f, 0.12f), Surf.Wood);
             leaf.transform.localPosition = new Vector3(gap / 2f, h / 2f, 0f);
             pivot.AddComponent<Door>();
 
             // Interior furniture
             Prim.Cube(root, c + new Vector3(R(rnd, -sx / 3f, sx / 3f), 0.6f, R(rnd, -sz / 3f, sz / 3f)),
-                new Vector3(1.6f, 0.8f, 1.0f), new Color(0.42f, 0.3f, 0.2f));
+                new Vector3(1.6f, 0.8f, 1.0f), Surf.Wood);
 
             // Loot anchor(s) inside
             int n = 1 + (int)(lootBias);
@@ -237,9 +237,9 @@ namespace IronFront
             float h = 5f;
             var c = new Vector3(center.x, floorY, center.z);
             _footprints.Add(new Vector2(center.x, center.z));
-            Color wall = new Color(0.45f, 0.47f, 0.45f);
-            Prim.Cube(root, c + new Vector3(0f, -0.1f, 0f), new Vector3(sx, 0.3f, sz), new Color(0.4f, 0.4f, 0.4f), true);
-            Prim.Cube(root, c + new Vector3(0f, h, 0f), new Vector3(sx + 0.4f, 0.3f, sz + 0.4f), new Color(0.3f, 0.3f, 0.32f), true);
+            Material wall = Surf.Metal;
+            Prim.Cube(root, c + new Vector3(0f, -0.1f, 0f), new Vector3(sx, 0.3f, sz), Surf.Concrete, true);
+            Prim.Cube(root, c + new Vector3(0f, h, 0f), new Vector3(sx + 0.4f, 0.3f, sz + 0.4f), Surf.Rust, true);
             float t = 0.5f;
             Prim.Cube(root, c + new Vector3(0f, h / 2f, sz / 2f), new Vector3(sx, h, t), wall);
             Prim.Cube(root, c + new Vector3(-sx / 2f, h / 2f, 0f), new Vector3(t, h, sz), wall);
@@ -248,7 +248,7 @@ namespace IronFront
             Prim.Cube(root, c + new Vector3(-sx / 2f + segW / 2f, h / 2f, -sz / 2f), new Vector3(segW, h, t), wall);
             Prim.Cube(root, c + new Vector3(sx / 2f - segW / 2f, h / 2f, -sz / 2f), new Vector3(segW, h, t), wall);
 
-            Prim.Cube(root, c + new Vector3(0f, 1.2f, 0f), new Vector3(sx * 0.5f, 1.6f, sz * 0.4f), new Color(0.35f, 0.33f, 0.3f));
+            Prim.Cube(root, c + new Vector3(0f, 1.2f, 0f), new Vector3(sx * 0.5f, 1.6f, sz * 0.4f), Surf.Wood);
             for (int i = 0; i < 3; i++)
                 interiors.Add(c + new Vector3(R(rnd, -sx / 3f, sx / 3f), 1.0f, R(rnd, -sz / 3f, sz / 3f)));
         }
@@ -257,9 +257,9 @@ namespace IronFront
         {
             float gy = Height(center.x, center.z);
             var c = new Vector3(center.x, gy, center.z);
-            Prim.Cube(root, c + new Vector3(0f, h / 2f, 0f), new Vector3(2.2f, h, 2.2f), new Color(0.32f, 0.34f, 0.3f));
-            Prim.Cube(root, c + new Vector3(0f, h + 0.6f, 0f), new Vector3(4.5f, 0.4f, 4.5f), new Color(0.4f, 0.36f, 0.28f));
-            Prim.Cube(root, c + new Vector3(0f, h + 2f, 0f), new Vector3(4.6f, 0.3f, 4.6f), new Color(0.25f, 0.28f, 0.24f), false);
+            Prim.Cube(root, c + new Vector3(0f, h / 2f, 0f), new Vector3(2.2f, h, 2.2f), Surf.Concrete);
+            Prim.Cube(root, c + new Vector3(0f, h + 0.6f, 0f), new Vector3(4.5f, 0.4f, 4.5f), Surf.Wood);
+            Prim.Cube(root, c + new Vector3(0f, h + 2f, 0f), new Vector3(4.6f, 0.3f, 4.6f), Surf.Metal, false);
         }
 
         static void Tree(Transform root, float x, float z, float scale)
@@ -267,23 +267,23 @@ namespace IronFront
             float gy = Height(x, z);
             var c = new Vector3(x, gy, z);
             Prim.Cube(root, c + new Vector3(0f, 2f * scale, 0f), new Vector3(0.5f * scale, 4f * scale, 0.5f * scale),
-                new Color(0.35f, 0.24f, 0.14f));
+                Surf.Bark);
             Prim.Cylinder(root, c + new Vector3(0f, 5.5f * scale, 0f), new Vector3(3.2f * scale, 2.4f * scale, 3.2f * scale),
-                new Color(0.18f, 0.4f, 0.2f));
+                Surf.Foliage);
         }
 
         static void Rock(Transform root, float x, float z, float s)
         {
             float gy = Height(x, z);
             Prim.Sphere(root, new Vector3(x, gy + s * 0.5f, z), new Vector3(s * 2f, s * 1.4f, s * 2f),
-                new Color(0.5f, 0.5f, 0.48f));
+                Surf.Rock);
         }
 
         static void Mesa(Transform root, float x, float z, float r, float h)
         {
             float gy = Height(x, z);
             Prim.Cylinder(root, new Vector3(x, gy + h / 2f, z), new Vector3(r * 2f, h / 2f, r * 2f),
-                new Color(0.62f, 0.45f, 0.3f));
+                Surf.Sand);
         }
 
         static void BuildRoads(Transform root)
@@ -309,7 +309,7 @@ namespace IronFront
                     Vector3 mid = (prev + p) / 2f;
                     float len = Vector3.Distance(prev, p);
                     var seg = Prim.Cube(root, mid, new Vector3(9f, 0.15f, len + 0.2f),
-                        new Color(0.22f, 0.22f, 0.24f), false);
+                        Surf.Asphalt, false);
                     seg.transform.rotation = Quaternion.LookRotation(p - prev);
                 }
                 prev = p;
@@ -341,13 +341,13 @@ namespace IronFront
         static void BuildBridge(Transform root)
         {
             var c = new Vector3(0f, GameConfig.WaterLevel + 4f, -700f);
-            Prim.Cube(root, c, new Vector3(14f, 0.6f, 120f), new Color(0.35f, 0.34f, 0.32f));
+            Prim.Cube(root, c, new Vector3(14f, 0.6f, 120f), Surf.Concrete);
             for (int i = -2; i <= 2; i++)
             {
-                Prim.Cube(root, c + new Vector3(0f, -2.5f, i * 22f), new Vector3(3f, 5f, 3f), new Color(0.4f, 0.4f, 0.4f), false);
+                Prim.Cube(root, c + new Vector3(0f, -2.5f, i * 22f), new Vector3(3f, 5f, 3f), Surf.Concrete, false);
             }
-            Prim.Cube(root, c + new Vector3(-7f, 1.2f, 0f), new Vector3(0.4f, 1.6f, 120f), new Color(0.5f, 0.5f, 0.5f), false);
-            Prim.Cube(root, c + new Vector3(7f, 1.2f, 0f), new Vector3(0.4f, 1.6f, 120f), new Color(0.5f, 0.5f, 0.5f), false);
+            Prim.Cube(root, c + new Vector3(-7f, 1.2f, 0f), new Vector3(0.4f, 1.6f, 120f), Surf.Metal, false);
+            Prim.Cube(root, c + new Vector3(7f, 1.2f, 0f), new Vector3(0.4f, 1.6f, 120f), Surf.Metal, false);
         }
 
         static readonly List<Vector2> _footprints = new List<Vector2>();

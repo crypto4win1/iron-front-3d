@@ -37,6 +37,21 @@ PACKAGE_GUIDS = {
     "bf2edee5c58d82540a51f03df9d42094",
     "de640fe3d0db1804a85f9fc8f5cadab6",
     "a3d8d823eedde654bb4c11a1cfaf1abb",
+    # URP 14 default renderer/post-process data + the shader resources a renderer
+    # asset must reference (packages/com.unity.render-pipelines.universal).
+    "41439944d30ece34e96484bdb6645b55",  # Runtime/Data/PostProcessData.asset
+    "60e1133243b97e347b653163a8c01b64",  # Runtime/Data/XRSystemData.asset
+    "cf852408f2e174538bcd9b7fda1c5ae7",  # debugReplacementPS
+    "c17132b1f77d20942aa75f8429c0f8bc",  # blitPS
+    "d6dae50ee9e1bfa4db75f19f99355220",  # copyDepthPS
+    "04c410c9937594faa893a11dceb85f7e",  # samplingPS
+    "e9155b26e1bc55942a41e518703fe304",  # stencilDeferredPS
+    "e6e9a19c3678ded42a3bc431ebef7dbd",  # fallbackErrorPS
+    "5fd9a8feb75a4b5894c241777f519d4e",  # materialErrorPS
+    "93446b5c5339d4f00b85c159e1159b7c",  # coreBlitPS
+    "d104b2fc1ca6445babb8e90b0758136b",  # coreBlitColorAndDepthPS
+    "c56b7e0d4c7cb484e959caeeedae9bbf",  # cameraMotionVector
+    "7b3ede40266cd49a395def176e1bc486",  # objectMotionVector
     # uGUI package scripts used by runtime-built UI.
     "0cd44c1031e13a943bb63640046fad76",
     "dc42784cf147c0c48a680349fa168899",

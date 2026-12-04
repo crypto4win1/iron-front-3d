@@ -22,6 +22,15 @@ The following are not yet implemented or only partially implemented.
 - Save: schema covers the original `D` fields; only coins/kills/headshots persist through play.
 - Performance: adaptive quality + frame cap; no dynamic resolution.
 
+## v68 rendering caveat
+- The blank-world bug (UI drawn over a white screen) was traced to `Assets/Settings/URP-Renderer.asset`
+  having no `shaders` / `postProcessData`: URP rendered into an intermediate texture and the final blit had
+  no shader, so no pixel reached the screen while the overlay canvas kept drawing. The asset now carries the
+  full URP 14 resource set, the editor rebuilds it if anything is missing, and `RenderDiag` logs a real
+  pixel read-back (`RENDER CHECK ... 3D OK`), which is the proof to look for in logcat.
+- Textures, sky, fog, transparent water and the 3D beveled buttons are source-level changes; no APK was built
+  in this environment, so none of it is device-verified yet.
+
 ## Verification caveats
 - The code **has been compiled** by Unity Cloud Build (Build #2 and #4 succeeded; the v64/v65 failures
   and their C# errors were fixed) — but never in a local Unity Editor.

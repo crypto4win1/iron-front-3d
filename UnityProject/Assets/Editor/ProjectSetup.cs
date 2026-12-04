@@ -83,12 +83,20 @@ namespace IronFront.EditorTools
             Directory.CreateDirectory(SettingsDir);
 
             var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath);
-            if (renderer == null)
+
+            // A renderer asset without URP's shader resources cannot finish a frame: the
+            // scene is drawn into an intermediate texture and the final blit is skipped,
+            // which is exactly the "UI on a blank white screen" bug. Rebuild the asset
+            // from a fresh instance (the editor reloads the package shaders) whenever a
+            // resource is missing, so the committed YAML can never ship half-initialised.
+            if (renderer == null || NeedsRepair(renderer))
             {
+                if (renderer != null) AssetDatabase.DeleteAsset(RendererPath);
                 renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
                 renderer.name = "URP-Renderer";
                 AssetDatabase.CreateAsset(renderer, RendererPath);
-                Debug.Log("[IRON FRONT] Created " + RendererPath);
+                Debug.Log("[IRON FRONT] " + (renderer != null ? "Rebuilt" : "Created") + " " + RendererPath +
+                          " with full URP shader resources.");
             }
 
             var urp = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(PipelinePath);
@@ -110,6 +118,32 @@ namespace IronFront.EditorTools
 
             AssetDatabase.SaveAssets();
             return urp;
+        }
+
+        /// <summary>True when the renderer is missing a resource URP needs to render.</summary>
+        static bool NeedsRepair(UniversalRendererData renderer)
+        {
+            if (renderer == null) return true;
+            var type = typeof(UniversalRendererData);
+
+            var ppField = type.GetField("postProcessData",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public |
+                System.Reflection.BindingFlags.NonPublic);
+            if (ppField != null && ppField.GetValue(renderer) == null) return true;
+
+            var shadersField = type.GetField("shaders",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public |
+                System.Reflection.BindingFlags.NonPublic);
+            var shaders = shadersField != null ? shadersField.GetValue(renderer) : null;
+            if (shaders == null) return true;
+
+            foreach (var f in shaders.GetType().GetFields())
+            {
+                if (f.FieldType != typeof(Shader)) continue;
+                if (f.Name == "screenSpaceShadowPS") continue; // obsolete, legitimately null
+                if (f.GetValue(shaders) == null) return true;
+            }
+            return false;
         }
 
         static void Tune(UniversalRenderPipelineAsset urp)
