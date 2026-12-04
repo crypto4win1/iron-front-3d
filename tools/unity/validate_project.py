@@ -183,10 +183,10 @@ def check_urp():
             err("GraphicsSettings.asset does not reference the URP asset (unlinked pipeline)")
         else:
             ok("GraphicsSettings.asset links the URP asset")
-        if "933532a4fcc9baf4fa0491de14d08ed7" not in gbody:
-            warn("URP Lit shader is not in Always Included Shaders (runtime Shader.Find risk)")
+        if "933532a4fcc9baf4fa0491de14d08ed7" in gbody:
+            warn("URP Lit shader is in Always Included Shaders (causes 2M+ shader variants at build)")
         else:
-            ok("URP Lit shader is in Always Included Shaders")
+            ok("URP Lit shader excluded from Always Included Shaders (avoids variant explosion; materials reference it directly)")
     if not os.path.isfile(qs):
         err("missing QualitySettings.asset")
     else:
