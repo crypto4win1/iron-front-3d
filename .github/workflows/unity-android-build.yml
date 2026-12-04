@@ -71,7 +71,7 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ -n "${UNITY_LICENSE:-}" ] || { [ -n "${UNITY_SERIAL:-}" ] && [ -n "${UNITY_EMAIL:-}" ] && [ -n "${UNITY_PASSWORD:-}" ]; }; then
+          if [ -n "${UNITY_LICENSE:-}" ] || { [ -n "${UNITY_EMAIL:-}" ] && [ -n "${UNITY_PASSWORD:-}" ]; }; then
             echo "license=true" >> "$GITHUB_OUTPUT"
             echo "| ترخيص Unity | ✅ موجود |" >> "$GITHUB_STEP_SUMMARY"
           else
@@ -82,7 +82,7 @@ jobs:
               echo "فحص المشروع نجح (URP + المشاهد + السكربتات + الإعدادات كلها سليمة)."
               echo "بناء Unity لا يمكن تشغيله بدون ترخيص المالك، ولم يتم تجاوز الترخيص."
               echo ""
-              echo "لتشغيل البناء: أضف \`UNITY_LICENSE\` (أو \`UNITY_SERIAL\`+\`UNITY_EMAIL\`+\`UNITY_PASSWORD\`) في Settings → Secrets ثم أعد تشغيل هذا الـworkflow."
+              echo "لتشغيل البناء: أضف \`UNITY_LICENSE\` (أو \`UNITY_EMAIL\`+\`UNITY_PASSWORD\` للخطة المجانية) في Settings → Secrets ثم أعد تشغيل هذا الـworkflow."
               echo ""
               echo "| المهمة | الحالة |"
               echo "|---|---|"
