@@ -24,19 +24,39 @@ namespace IronFront
             var res = new MapResult { interiors = new List<Vector3>() };
             _footprints.Clear();
 
+            // Stage timing: shows in logcat which map step is the expensive one.
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            float last = 0f;
+
             BuildTerrain(root, seed);
+            Mark("terrain", sw, ref last);
             yield return null;
             BuildWater(root);
+            Mark("water", sw, ref last);
             yield return BuildRegions(root, rnd, res);
+            Mark("regions", sw, ref last);
             yield return null;
             BuildRoads(root);
+            Mark("roads", sw, ref last);
             BuildBridge(root);
+            Mark("bridge", sw, ref last);
             BuildVehicles(root, rnd);
+            Mark("vehicles", sw, ref last);
             yield return null;
 
             float cx = 0f, cz = 0f;
             res.playerSpawn = new Vector3(cx, Height(cx, cz) + 2.5f, cz);
+            Debug.Log(string.Format("[IRON FRONT][MAP] build done in {0} ms | interiors={1}",
+                Mathf.RoundToInt(sw.ElapsedMilliseconds), res.interiors.Count));
             onDone?.Invoke(res);
+        }
+
+        static void Mark(string stage, System.Diagnostics.Stopwatch sw, ref float last)
+        {
+            float now = sw.ElapsedMilliseconds;
+            Debug.Log(string.Format("[IRON FRONT][MAP] {0,-10} {1,6} ms  (total {2} ms)",
+                stage, Mathf.RoundToInt(now - last), Mathf.RoundToInt(now)));
+            last = now;
         }
 
         public static float Height(float x, float z)

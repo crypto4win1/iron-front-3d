@@ -35,6 +35,10 @@ namespace IronFront
             I = this;
             Application.targetFrameRate = 60;
             Screen.orientation = ScreenOrientation.LandscapeLeft;
+            Debug.Log(string.Format("[IRON FRONT][BOOT] v{0} ({1}) on {2} | screen={3}x{4}@{5} | {6} MB RAM",
+                GameConfig.VersionCode, GameConfig.VersionName, SystemInfo.deviceModel,
+                Screen.width, Screen.height, Mathf.RoundToInt((float)Screen.currentResolution.refreshRate),
+                SystemInfo.systemMemorySize));
             SaveSystem.Load();
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
@@ -68,7 +72,12 @@ namespace IronFront
         {
             // Guard: a double tap, or a scene callback plus a direct call, must never
             // start two world builds at once (the second one would destroy the first).
-            if (_starting) return;
+            if (_starting)
+            {
+                Debug.LogWarning("[IRON FRONT][STARTUP] StartMatch ignored: a match start is already running (" +
+                                 Mathf.RoundToInt(Time.unscaledTime - _startBegin) + " ms in).");
+                return;
+            }
 
             Mode = mode;
             State = MatchState.Playing;
@@ -76,6 +85,10 @@ namespace IronFront
             AliveCount = GameConfig.TotalFighters;
             _starting = true;
             _startBegin = Time.unscaledTime;
+
+            Debug.Log(string.Format("[IRON FRONT][STARTUP] ===== StartMatch begin | v{0} ({1}) | mode={2} | scene={3} | {4} | {5} cores | {6} MB RAM",
+                GameConfig.VersionCode, GameConfig.VersionName, mode, SceneManager.GetActiveScene().name,
+                SystemInfo.deviceModel, SystemInfo.processorCount, SystemInfo.systemMemorySize));
 
             // Leave the menu at once: building the world takes a moment on mobile, and a
             // menu that stays on screen while the build runs looks exactly like a freeze.
@@ -90,17 +103,28 @@ namespace IronFront
 
         IEnumerator StartMatchRoutine()
         {
+            // Stage timing: every stage of the world build logs how long it took, so a
+            // future stall shows up in logcat as the exact stage that burned the time.
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            float last = 0f;
+
+            LogStage("toast", sw, ref last);
             if (UIManager.I != null) UIManager.I.Toast("Loading world...");
+            LogStage("toast-ui", sw, ref last);
             yield return null;
+            LogStage("first-frame", sw, ref last);
 
             ClearWorld();
+            LogStage("clear-world", sw, ref last);
 
             var world = new GameObject("World");
             WorldRoot = world.transform;
             _world.Add(world);
+            LogStage("world-root", sw, ref last);
 
             MapResult map = default;
             yield return StartCoroutine(MapGenerator.Build(WorldRoot, WorldSeed, r => map = r));
+            LogStage("map-build", sw, ref last);
 
             // Player
             var pgo = new GameObject("Player");
@@ -109,35 +133,57 @@ namespace IronFront
             pgo.AddComponent<CharacterController>();
             Player = pgo.AddComponent<PlayerController>();
             pgo.AddComponent<PlayerCombat>();
+            LogStage("player", sw, ref last);
 
             SetupCamera();
+            LogStage("camera", sw, ref last);
 
             // Systems
             var loot = new GameObject("Loot");
             loot.transform.SetParent(WorldRoot, false);
             yield return StartCoroutine(LootManager.SpawnRoutine(loot.transform, map.interiors));
+            LogStage("loot", sw, ref last);
 
             var bots = new GameObject("Bots");
             bots.transform.SetParent(WorldRoot, false);
             bots.AddComponent<BotManager>();
+            LogStage("bots", sw, ref last);
 
             var zone = new GameObject("SafeZone");
             zone.transform.SetParent(WorldRoot, false);
             zone.AddComponent<SafeZone>();
+            LogStage("safe-zone", sw, ref last);
 
             var drops = new GameObject("Drops");
             drops.transform.SetParent(WorldRoot, false);
             drops.AddComponent<DropSystem>();
+            LogStage("drops", sw, ref last);
 
             var wheel = new GameObject("LuckyWheel");
             wheel.transform.SetParent(WorldRoot, false);
             wheel.AddComponent<LuckyWheel>();
+            LogStage("lucky-wheel", sw, ref last);
 
             yield return null;
+            LogStage("second-frame", sw, ref last);
 
             if (UIManager.I != null) { UIManager.I.ShowHud(); UIManager.I.RefreshAlive(AliveCount); UIManager.I.Toast("FIGHT!"); }
+            LogStage("hud", sw, ref last);
             if (MobileInput.I != null) MobileInput.I.Enable(true);
+            LogStage("mobile-input", sw, ref last);
             _starting = false;
+
+            Debug.Log(string.Format("[IRON FRONT][STARTUP] ===== StartMatch done in {0} ms | interiors={1} | spawn={2}",
+                Mathf.RoundToInt(sw.ElapsedMilliseconds), map.interiors != null ? map.interiors.Count : 0, map.playerSpawn));
+        }
+
+        /// <summary>Logs one build stage with its own duration and the running total.</summary>
+        static void LogStage(string stage, System.Diagnostics.Stopwatch sw, ref float last)
+        {
+            float now = sw.ElapsedMilliseconds;
+            Debug.Log(string.Format("[IRON FRONT][STARTUP] {0,-14} {1,6} ms  (total {2} ms)",
+                stage, Mathf.RoundToInt(now - last), Mathf.RoundToInt(now)));
+            last = now;
         }
 
         void SetupCamera()

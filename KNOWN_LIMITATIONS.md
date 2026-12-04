@@ -23,9 +23,13 @@ The following are not yet implemented or only partially implemented.
 - Performance: adaptive quality + frame cap; no dynamic resolution.
 
 ## Verification caveats
-- Code was authored without a Unity Editor and has **not been compiled**.
-- No APK has been built (Unity license secret missing).
-- No FPS or memory measurements exist for this port.
+- The code **has been compiled** by Unity Cloud Build (Build #2 and #4 succeeded; the v64/v65 failures
+  and their C# errors were fixed) — but never in a local Unity Editor.
+- A real Unity APK exists (v63 built from Build #4). It was installed and it froze on the menu; the root
+  cause (broken `InputManager.asset` axes) is fixed in v66, which still needs its own build.
+- No FPS or memory measurements exist for this port; nothing here is measured on a device yet.
+- Startup is now instrumented (`[IRON FRONT][STARTUP]` stage timings in logcat) so the next freeze can be
+  located to an exact stage instead of guessed.
 
 ## Unchanged
 The original web project and its APK pipeline on `main` are untouched by this branch.

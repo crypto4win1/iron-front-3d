@@ -14,6 +14,15 @@
 > - `GameConfig` → `VersionCode 66` / `VersionName 66.0`، ونص القائمة `v66`.
 > requires a new Unity Cloud build (Build #6) to produce a new APK (v66).
 >
+> **v66 — سجلات توقيت لكل مرحلة (logcat):** أُضيفت قياسات زمنية حتى يُعرف سبب أي تجمّد مستقبلاً من السجل مباشرةً،
+> لا بالتخمين. كل مرحلة تطبع سطراً واحداً بالوسم `[IRON FRONT][STARTUP]` مع زمنها الصافي والزمن التراكمي:
+> `toast-ui → first-frame → clear-world → world-root → map-build → player → camera → loot → bots → safe-zone → drops → lucky-wheel → second-frame → hud → mobile-input`،
+> ثم سطر ختامي `===== StartMatch done in N ms | interiors=… | spawn=…`.
+> وداخل بناء الخريطة (`[IRON FRONT][MAP]`): `terrain → water → regions → roads → bridge → vehicles` + `build done in N ms`.
+> وسبب التخطي يُسجَّل أيضاً: إذا نُقر زر أثناء بناء جارٍ تُطبع `StartMatch ignored: a match start is already running (N ms in)`.
+> **الخطوة التالية:** بناء جديد (Build #6) من آخر commit على `unity-urp-migration`، ثم عند أول تجمّد:
+> `adb logcat -s Unity | grep "IRON FRONT"` — آخر سطر مطبوع يحدد المرحلة المتوقفة بالضبط.
+>
 > **v64 (freeze/perf fix):** بعد Build #4 (v63) الذي نجح but froze on menu/start، تم إصلاح أسباب التجمّد:
 > - `Prim.Mat` يُخزّن Material مؤقتاً حسب اللون (آلاف Materials → dozens) (أكبر سبب).
 > - `BotManager` يُنشئ 49 bot على عدة frames (coroutine).
