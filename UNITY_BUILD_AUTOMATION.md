@@ -89,6 +89,9 @@ python3 tools/unity/uba.py build --wait --out Builds/IronFront3D.apk  # بناء
 البناء (زر Download artifact) ويُنزَّل محلياً أيضاً بـ`uba.py download --build N --out Builds/IronFront3D.apk`.
 
 ## الحالة الحالية
-لم يُنفَّذ أي بناء Unity بعد: لا يوجد وصول لحساب Unity Cloud من هذه البيئة (لا متصفح لتفويض OAuth،
-ولا حساب لأُنشئ عليه Service Account). كل ما يمكن تجهيزه بدون حسابك جاهز: المشروع، إعدادات الـtarget
-المذكورة أعلاه، وسكربت التشغيل/التنزيل.
+**Build #12 نجح** (2026-12-05، target `android-apk`، فرع `main` عند `2f74c32`): أنتج `IronFront3D.apk`
+بحجم 24,510,125 بايت وSHA256 `412750f2d53153752e634dc878ace0b9188ebfcc8d0f88495d7a36beb840e232`،
+ويحتوي `lib/arm64-v8a/libil2cpp.so` و`assets/bin/Data`. الأسرار الخمسة (`UBA_*`) مضافة في GitHub،
+فيكفي تشغيل workflow **Unity Cloud Build (Build Automation)** ثم تنزيل
+`IronFront3D-unity-cloud-apk` من صفحة التشغيل (أو `python3 tools/unity/uba.py download --build 12`).
+لم يُختبر الـAPK على جهاز أندرويد بعد.
