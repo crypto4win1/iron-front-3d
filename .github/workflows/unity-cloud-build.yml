@@ -66,10 +66,11 @@ jobs:
           UBA_TARGET_ID: ${{ secrets.UBA_TARGET_ID }}
         run: |
           set -euo pipefail
-          python3 tools/unity/uba.py build \
+          python3 tools/unity/uba.py \
+            --timeout 2700 \
+            build \
             --branch "${{ inputs.branch }}" \
             --wait \
-            --timeout 2700 \
             --out Builds/IronFront3D.apk
 
       - name: Verify the APK comes from Unity

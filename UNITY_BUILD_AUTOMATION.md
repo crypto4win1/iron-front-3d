@@ -58,7 +58,7 @@ export UBA_TARGET_ID=android-apk
 ```bash
 python3 tools/unity/uba.py targets                                  # تأكيد الإعدادات
 python3 tools/unity/uba.py build --branch unity-urp-migration --wait
-python3 tools/unity/uba.py run --out Builds/IronFront3D.apk         # بناء + انتظار + تنزيل APK
+python3 tools/unity/uba.py build --wait --out Builds/IronFront3D.apk  # بناء + انتظار + تنزيل APK
 ```
 
 ### من GitHub فقط (بدون جهازك)
