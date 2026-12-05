@@ -2,7 +2,11 @@ using UnityEngine;
 
 namespace IronFront
 {
-    /// <summary>Hitscan combat: fire, reload, weapon swap, tracers, grenades. Two-weapon limit.</summary>
+    /// <summary>
+    /// Hitscan combat: fire, reload, weapon swap, grenades. The weapon lives in the
+    /// soldier's hands (HumanoidRig), the muzzle flashes, and every round draws a tracer
+    /// and a real impact, so shooting always reads on screen.
+    /// </summary>
     public class PlayerCombat : MonoBehaviour
     {
         WeaponDefinition[] _weapons;
@@ -12,47 +16,22 @@ namespace IronFront
         bool _reloading;
         float _reloadT;
         Camera _cam;
-        LineRenderer _tracer;
-        float _tracerT;
-        Transform _gun;
+        PlayerController _pc;
 
         void Start()
         {
-            _weapons = WeaponLibrary.DefaultLoadout();
+            _pc = GetComponent<PlayerController>();
+            _weapons = WeaponLibrary.All();
             _mag = new int[_weapons.Length];
             for (int i = 0; i < _mag.Length; i++) _mag[i] = _weapons[i].MagSize;
-            MakeTracer();
+            // Start with the rifle + pistol loadout but keep the full roster available.
+            _cur = 0;
             if (UIManager.I != null && _weapons.Length > 0) UIManager.I.SetAmmo(_mag[0], _weapons[0].MagSize);
-        }
-
-        void MakeTracer()
-        {
-            var t = new GameObject("Tracer");
-            t.transform.SetParent(transform, false);
-            _tracer = t.AddComponent<LineRenderer>();
-            _tracer.positionCount = 2;
-            _tracer.startWidth = 0.05f;
-            _tracer.endWidth = 0.05f;
-            _tracer.material = Prim.Mat(GameConfig.Gold);
-            _tracer.enabled = false;
-        }
-
-        void EnsureGun()
-        {
-            if (_gun != null || _weapons == null || _weapons.Length == 0) return;
-            var cam = Camera.main;
-            if (cam == null) return;
-            var go = Prim.Cube(cam.transform, Vector3.zero, new Vector3(0.12f, 0.14f, 0.7f), new Color(0.15f, 0.15f, 0.18f), false);
-            go.name = "Gun";
-            _gun = go.transform;
-            _gun.localPosition = new Vector3(0.28f, -0.24f, 0.6f);
-            _gun.localRotation = Quaternion.identity;
         }
 
         void Update()
         {
             if (GameManager.I != null && GameManager.I.State != MatchState.Playing) return;
-            EnsureGun();
             if (_cam == null) _cam = Camera.main;
             var mi = MobileInput.I;
 
@@ -76,69 +55,89 @@ namespace IronFront
 
             _cd -= Time.deltaTime;
             bool fire = (mi != null && mi.FireHeld) || Input.GetMouseButton(0);
-            if (fire) TryFire();
-
-            if (_tracerT > 0f)
-            {
-                _tracerT -= Time.deltaTime;
-                if (_tracerT <= 0f && _tracer != null) _tracer.enabled = false;
-            }
+            if (fire && !_reloading) TryFire();
         }
 
         void TryFire()
         {
-            if (_reloading || _cd > 0f || _weapons == null || _weapons.Length == 0) return;
+            if (_cd > 0f || _weapons == null || _weapons.Length == 0) return;
             var w = _weapons[_cur];
+
+            // Inside a vehicle the driver can still fire from the seat.
+            Camera cam = _cam;
+            if (cam == null) return;
+
             if (_mag[_cur] <= 0) { Reload(); return; }
 
             _cd = w.FireInterval;
             _mag[_cur]--;
             if (UIManager.I != null) UIManager.I.SetAmmo(_mag[_cur], w.MagSize);
-            if (_cam == null) return;
 
-            Vector3 o = _cam.transform.position;
-            Vector3 d = _cam.transform.forward;
+            Vector3 o = cam.transform.position;
+            Vector3 d = cam.transform.forward;
             Vector3 end = o + d * w.Range;
-            if (Physics.Raycast(o, d, out var hit, w.Range))
+            if (Physics.Raycast(o, d, out var hit, w.Range, ~0, QueryTriggerInteraction.Ignore))
             {
                 end = hit.point;
                 var bot = hit.collider.GetComponentInParent<BotController>();
-                if (bot != null) bot.TakeDamage(Mathf.RoundToInt(w.Damage));
+                if (bot != null)
+                {
+                    bot.TakeDamage(Mathf.RoundToInt(w.Damage), transform.position);
+                    CombatFX.Flesh(hit.point, new Color(0.75f, 0.16f, 0.12f));
+                }
+                else
+                {
+                    CombatFX.Impact(hit.point, hit.normal);
+                }
             }
-            ShowTracer(o, end);
-        }
 
-        void ShowTracer(Vector3 a, Vector3 b)
-        {
-            if (_tracer == null) return;
-            _tracer.SetPosition(0, a);
-            _tracer.SetPosition(1, b);
-            _tracer.enabled = true;
-            _tracerT = 0.05f;
+            // Tracer from the actual muzzle when the weapon is visible in the hands.
+            Vector3 from = o;
+            if (_pc != null && _pc.Rig != null && _pc.Rig.Muzzle != null)
+                from = _pc.Rig.Muzzle.position;
+            CombatFX.Tracer(from, end, new Color(1f, 0.90f, 0.55f), 0.05f);
+            if (_pc != null) _pc.NotifyFired();
         }
 
         void Reload()
         {
+            if (_weapons == null || _weapons.Length == 0) return;
             var w = _weapons[_cur];
-            if (_mag[_cur] >= w.MagSize) return;
+            if (_mag[_cur] >= w.MagSize || _reloading) return;
             _reloading = true;
             _reloadT = w.ReloadSeconds;
+            if (_pc != null) _pc.NotifyReload(w.ReloadSeconds);
         }
 
         void Swap()
         {
+            if (_weapons == null || _weapons.Length == 0) return;
             _cur = (_cur + 1) % _weapons.Length;
+            _reloading = false;
             if (UIManager.I != null) UIManager.I.SetAmmo(_mag[_cur], _weapons[_cur].MagSize);
+            RebuildWeaponVisual();
+            Debug.Log("[IRON FRONT][COMBAT] weapon -> " + _weapons[_cur].Name);
+        }
+
+        void RebuildWeaponVisual()
+        {
+            if (_pc == null || _pc.Rig == null || _pc.Rig.WristR == null || _pc.Rig.Authored) return;
+            if (_pc.Rig.Weapon != null) Destroy(_pc.Rig.Weapon.gameObject);
+            _pc.Rig.Weapon = WeaponView.Attach(_pc.Rig.WristR, _weapons[_cur].Type, _pc.Rig.Look.Weapon);
+            if (_pc.Rig.Weapon != null) _pc.Rig.Muzzle = _pc.Rig.Weapon.Muzzle;
         }
 
         void ThrowGrenade()
         {
-            if (_cam == null) return;
-            var g = Prim.Sphere(null, _cam.transform.position + _cam.transform.forward * 1.2f, Vector3.one * 0.5f, new Color(0.2f, 0.45f, 0.15f));
+            var cam = _cam != null ? _cam : Camera.main;
+            if (cam == null) return;
+            var g = Prim.Sphere(null, cam.transform.position + cam.transform.forward * 1.2f, Vector3.one * 0.28f,
+                new Color(0.20f, 0.30f, 0.16f));
             g.name = "Grenade";
             var rb = g.AddComponent<Rigidbody>();
-            rb.velocity = _cam.transform.forward * 20f;
-            Object.Destroy(g, 3f);
+            rb.velocity = cam.transform.forward * 19f + Vector3.up * 3f;
+            var fuse = g.AddComponent<Grenade>();
+            fuse.Arm(3f);
         }
     }
 }

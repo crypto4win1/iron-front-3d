@@ -249,6 +249,11 @@ namespace IronFront
         public static Material Rock    { get { return Prim.Mat(Color.white, 0.12f, 0f, "IF_Rock", 3f); } }
         public static Material Foliage { get { return Prim.Mat(Color.white, 0.14f, 0f, "IF_Foliage", 2f); } }
         public static Material Bark    { get { return Prim.Mat(Color.white, 0.10f, 0f, "IF_Bark", 2f); } }
+        public static Material Sandbag { get { return Prim.Mat(new Color(0.58f, 0.53f, 0.38f), 0.06f, 0f, "IF_Dirt", 2.5f); } }
+        public static Material Tarp    { get { return Prim.Mat(new Color(0.34f, 0.37f, 0.25f), 0.12f, 0f, "IF_Foliage", 3f); } }
+        public static Material Glass   { get { return Prim.Transparent(new Color(0.42f, 0.60f, 0.68f, 0.34f), 0.95f, null, 1f); } }
+        public static Material Lamp    { get { return Prim.Mat(new Color(1f, 0.90f, 0.62f), 0.85f, 0.1f, null, 1f); } }
+        public static Material RustDark{ get { return Prim.Mat(new Color(0.38f, 0.24f, 0.18f), 0.22f, 0.5f, "IF_Metal", 2f); } }
         public static Material Water
         {
             get { return Prim.Transparent(new Color(0.10f, 0.26f, 0.36f, 0.72f), 0.95f, "IF_Asphalt", 60f); }
