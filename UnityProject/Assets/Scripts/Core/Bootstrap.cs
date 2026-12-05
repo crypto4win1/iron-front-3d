@@ -28,6 +28,19 @@ namespace IronFront
             // read-back of one camera frame, all tagged [IRON FRONT][GFX] in logcat.
             root.AddComponent<RenderDiag>();
 
+            ApplyAtmosphere();
+        }
+
+        static bool _sunSpawned;
+
+        /// <summary>
+        /// Ambient light, aerial haze and the procedural sky. RenderSettings belong to the
+        /// scene, so the scene load that follows BeforeSceneLoad replaces everything set
+        /// here: this is reapplied on every scene load (GameManager.OnSceneLoaded), which
+        /// is what keeps the sky from falling back to a flat pale clear colour.
+        /// </summary>
+        public static void ApplyAtmosphere()
+        {
             // Lighting: warm key light, cool sky/ground bounce, light aerial haze. The
             // haze colour matches the sky horizon so distant geometry melts into it.
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
@@ -44,36 +57,45 @@ namespace IronFront
 
             // A directional light is authored in every scene; only add one if a
             // scene was opened without it (e.g. an empty test scene).
+            Light sun = null;
             Light[] lights = Object.FindObjectsOfType<Light>();
-            bool hasSun = false;
             foreach (var l in lights)
-                if (l != null && l.type == LightType.Directional) { hasSun = true; break; }
+                if (l != null && l.type == LightType.Directional) { sun = l; break; }
 
-            if (!hasSun)
+            if (sun == null && !_sunSpawned)
             {
-                var sun = new GameObject("Sun");
-                Object.DontDestroyOnLoad(sun);
-                var light = sun.AddComponent<Light>();
-                light.type = LightType.Directional;
-                light.intensity = 1.15f;
-                light.shadows = LightShadows.Soft;
-                light.color = new Color(1f, 0.96f, 0.85f);
-                sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+                var sunGo = new GameObject("Sun");
+                Object.DontDestroyOnLoad(sunGo);
+                sun = sunGo.AddComponent<Light>();
+                sun.type = LightType.Directional;
+                sun.intensity = 1.15f;
+                sun.shadows = LightShadows.Soft;
+                sun.color = new Color(1f, 0.96f, 0.85f);
+                sunGo.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+                _sunSpawned = true;
             }
 
             // Sun reference: URP and the built-in skybox use it for the sky sun disc and
             // for image based lighting.
-            foreach (var l in Object.FindObjectsOfType<Light>())
-                if (l != null && l.type == LightType.Directional) { RenderSettings.sun = l; break; }
+            if (sun != null) RenderSettings.sun = sun;
         }
+
+        static Material _sky;
 
         /// <summary>
         /// Real sky instead of a flat clear colour. The procedural skybox shader ships
         /// with Unity; if a build ever strips it we keep the plain horizon colour, so
-        /// this can never leave a broken screen.
+        /// this can never leave a broken screen. The material is created once and reused,
+        /// because this runs on every scene load.
         /// </summary>
         static void SetupSky()
         {
+            if (_sky != null)
+            {
+                RenderSettings.skybox = _sky;
+                return;
+            }
+
             var shader = Shader.Find("Skybox/Procedural");
             if (shader == null)
             {
@@ -90,6 +112,7 @@ namespace IronFront
             sky.SetColor("_SkyTint", new Color(0.48f, 0.58f, 0.72f));
             sky.SetColor("_GroundColor", new Color(0.35f, 0.34f, 0.30f));
             sky.SetFloat("_Exposure", 1.15f);
+            _sky = sky;
             RenderSettings.skybox = sky;
             DynamicGI.UpdateEnvironment();
             Debug.Log("[IRON FRONT][GFX] procedural skybox assigned.");

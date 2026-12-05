@@ -93,6 +93,11 @@ namespace IronFront
         {
             Debug.Log("[IRON FRONT][FLOW] scene loaded: " + scene.name + " (mode=" + mode + ", index=" + scene.buildIndex + ")");
 
+            // Sky, fog and ambient light live in RenderSettings, which every scene load
+            // replaces: reapply them here or the world renders against a flat pale
+            // clear colour (that is the "washed out / white" look on device).
+            Bootstrap.ApplyAtmosphere();
+
             // The canvas only answers taps while a pointer module exists; re-assert it on
             // every scene change instead of trusting the object that survived.
             UIManager.EnsureEventSystem(transform);
