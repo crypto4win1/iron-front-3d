@@ -131,6 +131,10 @@ def start_build(args, token, org, project, target):
     if args.branch:
         body["branch"] = args.branch
     status, data = api("POST", target_path(org, project, target, "/builds"), token, body)
+    # The V2 API answers with a one-element list of build objects, while older
+    # responses were a plain object. Normalise both shapes.
+    if isinstance(data, list):
+        data = data[0] if data and isinstance(data[0], dict) else {}
     number = None
     if isinstance(data, dict):
         number = data.get("number") or data.get("build") or data.get("buildNumber")

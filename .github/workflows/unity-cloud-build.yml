@@ -22,6 +22,10 @@ on:
         description: "الفرع الذي سيُبنى داخل Unity Cloud (افتراضي: unity-urp-migration)"
         required: false
         default: "unity-urp-migration"
+      build_number:
+        description: "رقم بناء موجود مسبقاً في Unity Cloud لمتابعته وتنزيل APK (اتركه فارغاً لبدء بناء جديد)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -59,6 +63,7 @@ jobs:
 
       - name: Trigger Unity Build Automation build and download the APK
         env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
           UBA_KEY_ID: ${{ secrets.UBA_KEY_ID }}
           UBA_SECRET: ${{ secrets.UBA_SECRET }}
           UBA_ORG_ID: ${{ secrets.UBA_ORG_ID }}
@@ -66,12 +71,21 @@ jobs:
           UBA_TARGET_ID: ${{ secrets.UBA_TARGET_ID }}
         run: |
           set -euo pipefail
-          python3 tools/unity/uba.py \
-            --timeout 2700 \
-            build \
-            --branch "${{ inputs.branch }}" \
-            --wait \
-            --out Builds/IronFront3D.apk
+          if [ -n "${BUILD_NUMBER:-}" ]; then
+            echo "Following the existing Unity Cloud build #$BUILD_NUMBER"
+            python3 tools/unity/uba.py \
+              --timeout 2700 \
+              wait \
+              --build "$BUILD_NUMBER" \
+              --out Builds/IronFront3D.apk
+          else
+            python3 tools/unity/uba.py \
+              --timeout 2700 \
+              build \
+              --branch "${{ inputs.branch }}" \
+              --wait \
+              --out Builds/IronFront3D.apk
+          fi
 
       - name: Verify the APK comes from Unity
         run: |
