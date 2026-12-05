@@ -49,5 +49,13 @@ The following are not yet implemented or only partially implemented.
 - Startup is now instrumented (`[IRON FRONT][STARTUP]` stage timings in logcat) so the next freeze can be
   located to an exact stage instead of guessed.
 
+## v68 lobby gate
+- The app now opens on the lobby and no match can start without an explicit SOLO/DUO/SQUAD tap:
+  `GameManager.RequestMatch` is the only entry point, `MainGame` loaded without it is bounced back to the
+  lobby, and `StartMatch` refuses to run. The battle HUD stays hidden until the world build finishes (the
+  lobby shows a `PREPARING BATTLE · <stage>` line instead), so a slow start can no longer look like a frozen
+  white screen with controls on it.
+- Source-level only: no APK was built with this change, so the lobby flow is not device-verified.
+
 ## Unchanged
 The original web project and its APK pipeline on `main` are untouched by this branch.

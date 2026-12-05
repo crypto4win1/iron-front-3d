@@ -27,8 +27,11 @@ namespace IronFront
 
             if (!Application.CanStreamedLevelBeLoaded(NextScene))
             {
+                // Never leave the player on a dead loading screen: the lobby UI is built
+                // at runtime by UIManager, so it is forced on screen as the fallback.
                 Debug.LogError("[IRON FRONT][FLOW] Loading screen: '" + NextScene + "' is not in this build. Available: " +
-                               GameManager.BuildSceneList());
+                               GameManager.BuildSceneList() + " - showing the runtime lobby instead.");
+                if (UIManager.I != null) UIManager.I.ShowMenu();
                 yield break;
             }
 

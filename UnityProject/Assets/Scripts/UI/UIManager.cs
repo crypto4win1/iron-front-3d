@@ -14,9 +14,10 @@ namespace IronFront
         Font _font;
         RectTransform _menu, _hud, _results;
         Image _healthFill, _armorFill;
-        Text _ammoText, _aliveText, _toast, _resultTitle, _resultBody, _status;
+        Text _ammoText, _aliveText, _toast, _resultTitle, _resultBody, _status, _profile;
         float _toastT;
         float _esCheck;
+        bool _preparing;
 
         void Awake()
         {
@@ -147,6 +148,10 @@ namespace IronFront
             var p = Panel(_canvas.transform, "Menu", GameConfig.Navy);
             _menu = p.rectTransform;
 
+            // Lobby header: the player profile, read from the local save. The menu is the
+            // first thing the player sees, so it carries the identity of the game as well
+            // as the way in (SOLO / DUO / SQUAD).
+
             // Depth backdrop: a lighter band behind the title and a gradient wash that
             // fades to black at the bottom, so the menu does not look like a flat sheet.
             var wash = Panel(_menu, "MenuGloss", new Color(0.10f, 0.16f, 0.24f, 0.75f));
@@ -155,6 +160,7 @@ namespace IronFront
             wash.rectTransform.offsetMin = Vector2.zero;
             wash.rectTransform.offsetMax = Vector2.zero;
 
+            _profile = Txt(_menu, "", 28, Color.white, new Vector2(0f, 430f), new Vector2(1600f, 50f));
             var title = Txt(_menu, "IRON FRONT 3D", 80, GameConfig.Gold, new Vector2(0f, 300f), new Vector2(1600f, 120f));
             title.fontStyle = FontStyle.Bold;
             Txt(_menu, "BATTLE ROYALE  ·  50 FIGHTERS  ·  4 DROPS", 30, GameConfig.LightGold, new Vector2(0f, 200f), new Vector2(1600f, 60f));
@@ -164,8 +170,10 @@ namespace IronFront
             Btn(_menu, "SQUAD", new Vector2(0f, -224f), new Vector2(560f, 112f), GameConfig.Blue, () => StartMode(MatchMode.Squad), Color.white);
 
             _status = Txt(_menu, "", 26, GameConfig.LightGold, new Vector2(0f, -352f), new Vector2(1500f, 50f));
-            Txt(_menu, "v68  ·  URP textured world  ·  offline bots", 22, new Color(0.72f, 0.77f, 0.82f),
-                new Vector2(0f, -470f), new Vector2(1200f, 40f));
+            Txt(_menu, "TAP A MODE TO DEPLOY  ·  OFFLINE BOTS  ·  NO INTERNET NEEDED", 24,
+                new Color(0.72f, 0.77f, 0.82f), new Vector2(0f, -424f), new Vector2(1500f, 40f));
+            Txt(_menu, "v" + GameConfig.VersionCode + "  ·  URP textured world", 22,
+                new Color(0.72f, 0.77f, 0.82f), new Vector2(0f, -482f), new Vector2(1200f, 40f));
         }
 
         void BuildHud()
@@ -231,8 +239,9 @@ namespace IronFront
                 return;
             }
 
-            GameManager.I.PendingMode = mode;
-            GameManager.I.LoadScene("MainGame");
+            // The lobby is the only place a match can be requested; GameManager refuses
+            // to start one that was not asked for here.
+            GameManager.I.RequestMatch(mode);
         }
 
         void BackToLobby()
@@ -243,15 +252,50 @@ namespace IronFront
 
         public void ShowMenu()
         {
+            _preparing = false;
             if (_status != null) _status.text = "";
             if (_menu != null) _menu.gameObject.SetActive(true);
             if (_hud != null) _hud.gameObject.SetActive(false);
             if (_results != null) _results.gameObject.SetActive(false);
             if (MobileInput.I != null) MobileInput.I.Enable(false);
+            RefreshProfile();
+        }
+
+        /// <summary>
+        /// Keeps the lobby on screen while the match world is built. The battle HUD is
+        /// NOT shown until the world exists, so a slow start can never look like a
+        /// frozen white screen with controls on it.
+        /// </summary>
+        public void ShowPreparing(string message)
+        {
+            _preparing = true;
+            if (_menu != null) _menu.gameObject.SetActive(true);
+            if (_hud != null) _hud.gameObject.SetActive(false);
+            if (_results != null) _results.gameObject.SetActive(false);
+            if (MobileInput.I != null) MobileInput.I.Enable(false);
+            if (_status != null) _status.text = message;
+        }
+
+        /// <summary>Progress line for the preparing lobby, one word per world build stage.</summary>
+        public void SetPreparingStage(string stage)
+        {
+            if (!_preparing || _status == null) return;
+            _status.text = "PREPARING BATTLE · " + (stage ?? "").ToUpperInvariant().Replace('-', ' ');
+        }
+
+        void RefreshProfile()
+        {
+            if (_profile == null) return;
+            SaveSystem.Load();
+            var d = SaveSystem.Data;
+            _profile.text = d != null
+                ? d.playerName + "  ·  LEVEL " + d.level + "  ·  " + d.coins + " COINS  ·  " + d.kills + " KILLS"
+                : "";
         }
 
         public void ShowHud()
         {
+            _preparing = false;
             if (_menu != null) _menu.gameObject.SetActive(false);
             if (_hud != null) _hud.gameObject.SetActive(true);
             if (_results != null) _results.gameObject.SetActive(false);

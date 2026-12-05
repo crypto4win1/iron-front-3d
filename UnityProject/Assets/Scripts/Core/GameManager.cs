@@ -26,6 +26,9 @@ namespace IronFront
         public float MatchTime;
 
         readonly List<GameObject> _world = new List<GameObject>();
+        // True only after the lobby asked for a match. Without it no match may start,
+        // so the game always opens on the lobby and can never boot straight into battle.
+        bool _matchRequested;
         bool _starting;
         float _startBegin;
         string _lastStage = "none";
@@ -81,7 +84,9 @@ namespace IronFront
 
         void Start()
         {
-            if (SceneManager.GetActiveScene().name == "MainGame") StartMatch(PendingMode);
+            if (SceneManager.GetActiveScene().name != "MainGame") return;
+            if (_matchRequested) StartMatch(PendingMode);
+            else ReopenLobby("the game booted into 'MainGame' without a lobby request");
         }
 
         void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -92,8 +97,39 @@ namespace IronFront
             // every scene change instead of trusting the object that survived.
             UIManager.EnsureEventSystem(transform);
 
-            if (scene.name == "MainGame") StartMatch(PendingMode);
+            if (scene.name == "MainGame")
+            {
+                if (_matchRequested) StartMatch(PendingMode);
+                else ReopenLobby("scene 'MainGame' loaded without a lobby request");
+            }
             else if (scene.name == "MainMenu" && State != MatchState.Menu) ReturnToMenu();
+        }
+
+        /// <summary>
+        /// Boot guard for the lobby. Any path that would reach the battle scene without
+        /// the player pressing SOLO/DUO/SQUAD is bounced back to the lobby instead.
+        /// </summary>
+        void ReopenLobby(string why)
+        {
+            Debug.LogWarning("[IRON FRONT][FLOW] " + why + " -> showing the lobby instead of a match.");
+            State = MatchState.Menu;
+            _starting = false;
+            if (UIManager.I != null) UIManager.I.ShowMenu();
+
+            string current = SceneManager.GetActiveScene().name;
+            if (current != "MainMenu" && Application.CanStreamedLevelBeLoaded("MainMenu")) LoadScene("MainMenu");
+        }
+
+        /// <summary>
+        /// The only entry point into a match: the lobby calls it. Nothing else may start
+        /// a match, so "launch the app and land in a battle" is impossible by construction.
+        /// </summary>
+        public void RequestMatch(MatchMode mode)
+        {
+            _matchRequested = true;
+            PendingMode = mode;
+            Debug.Log("[IRON FRONT][FLOW] lobby requested a match | mode=" + mode);
+            LoadScene("MainGame");
         }
 
         /// <summary>
@@ -143,6 +179,13 @@ namespace IronFront
                 return;
             }
 
+            if (!_matchRequested)
+            {
+                Debug.LogWarning("[IRON FRONT][STARTUP] StartMatch refused: the lobby did not request a match.");
+                ReopenLobby("StartMatch was called without a lobby request");
+                return;
+            }
+
             Mode = mode;
             State = MatchState.Playing;
             MatchTime = 0f;
@@ -154,13 +197,9 @@ namespace IronFront
                 GameConfig.VersionCode, GameConfig.VersionName, mode, SceneManager.GetActiveScene().name,
                 SystemInfo.deviceModel, SystemInfo.processorCount, SystemInfo.systemMemorySize));
 
-            // Leave the menu at once: building the world takes a moment on mobile, and a
-            // menu that stays on screen while the build runs looks exactly like a freeze.
-            if (UIManager.I != null)
-            {
-                UIManager.I.ShowHud();
-                UIManager.I.Toast("Generating world...");
-            }
+            // Stay on the lobby, with a progress line, while the world is built: showing
+            // the battle HUD over an empty scene is what looked like a frozen white screen.
+            if (UIManager.I != null) UIManager.I.ShowPreparing("PREPARING BATTLE...");
 
             StartCoroutine(StartMatchRoutine());
         }
@@ -175,7 +214,7 @@ namespace IronFront
             try
             {
                 Step("toast");
-                if (UIManager.I != null) UIManager.I.Toast("Loading world...");
+                if (UIManager.I != null) UIManager.I.ShowPreparing("PREPARING BATTLE...");
                 LogStage("toast", sw, ref last);
                 yield return null;
                 LogStage("first-frame", sw, ref last);
@@ -270,6 +309,7 @@ namespace IronFront
         void Step(string stage)
         {
             _lastStage = stage;
+            if (UIManager.I != null) UIManager.I.SetPreparingStage(stage);
             Debug.Log("[IRON FRONT][STARTUP] >> " + stage);
         }
 
@@ -364,6 +404,7 @@ namespace IronFront
         {
             StopAllCoroutines();
             _starting = false;
+            _matchRequested = false;
             ClearWorld();
             State = MatchState.Menu;
             if (MobileInput.I != null) MobileInput.I.Enable(false);
