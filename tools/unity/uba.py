@@ -60,6 +60,50 @@ def load_config():
     return token, values["UBA_ORG_ID"], values["UBA_PROJECT_ID"]
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Keep the 3xx of the download-link endpoint so its JSON body can be read."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D401
+        return None
+
+
+def download_link(token, path):
+    """Ask for a signed artifact URL.
+
+    The endpoint answers with 303 and the signed URL in the body (JSON string
+    or {"url": ...}); it sets no Location header, so redirects must be off.
+    """
+    request = urllib.request.Request(API_BASE + path, method="GET")
+    request.add_header("Authorization", "Basic " + token)
+    request.add_header("Accept", "application/json")
+    opener = urllib.request.build_opener(_NoRedirect)
+    try:
+        with opener.open(request, timeout=90) as response:
+            raw = response.read()
+    except urllib.error.HTTPError as exc:
+        if exc.code not in (301, 302, 303, 307, 308):
+            detail = exc.read().decode("utf-8", "replace")
+            raise UbaError("GET %s → HTTP %s: %s" % (path, exc.code, detail[:1500])) from None
+        raw = exc.read()
+    except urllib.error.URLError as exc:
+        raise UbaError("GET %s → network error: %s" % (path, exc.reason)) from None
+    text = raw.decode("utf-8", "replace").strip()
+    if not text:
+        return None
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        return text.strip('"') or None
+    if isinstance(data, str):
+        return data
+    if isinstance(data, dict):
+        for key in ("url", "signedUrl", "signed_url", "href", "location"):
+            value = data.get(key)
+            if isinstance(value, str) and value:
+                return value
+    return None
+
+
 def api(method, path, token, body=None, timeout=90):
     url = API_BASE + path
     data = json.dumps(body).encode("utf-8") if body is not None else None
@@ -196,20 +240,39 @@ def download(args, token, org, project, target, number, build_data):
     if not files:
         raise UbaError("build #%s reports success but exposes no .apk artifact" % number)
 
-    filename = args.filename or sorted(files)[0]
-    if filename not in files:
-        raise UbaError("artifact %s not found; available: %s" % (filename, ", ".join(sorted(files))))
+    # Build responses carry full paths; the download endpoint wants the bare
+    # filename (the one listed in the build's links.artifacts).
+    names = sorted({os.path.basename(name) for name in files})
+    ordered = names
+    if args.filename:
+        if args.filename not in names:
+            raise UbaError(
+                "artifact %s not found; available: %s" % (args.filename, ", ".join(names))
+            )
+        ordered = [args.filename]
 
-    _, link = api(
-        "GET",
-        target_path(org, project, target, "/builds/%s/download/%s" % (number, filename)),
-        token,
-    )
-    signed = link.get("url") if isinstance(link, dict) else None
+    signed = None
+    errors = []
+    for filename in ordered:
+        href = files.get(filename) or next((v for k, v in files.items() if os.path.basename(k) == filename), None)
+        if href and not href.startswith("/orgs/"):
+            signed = href
+            break
+        try:
+            signed = download_link(
+                token,
+                target_path(org, project, target, "/builds/%s/download/%s" % (number, filename)),
+            )
+        except UbaError as exc:
+            errors.append(str(exc))
+            continue
+        if signed:
+            break
     if not signed:
-        signed = files.get(filename)
-    if not signed:
-        raise UbaError("no signed download URL was returned for " + filename)
+        raise UbaError(
+            "no signed download URL was returned for build #%s (%s)%s"
+            % (number, ", ".join(ordered), (" — " + " | ".join(errors)) if errors else "")
+        )
 
     out = os.path.abspath(args.out)
     os.makedirs(os.path.dirname(out), exist_ok=True)
