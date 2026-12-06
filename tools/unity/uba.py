@@ -27,6 +27,8 @@ the link to inspect the log.
 
 import argparse
 import base64
+import gzip
+import io
 import json
 import os
 import sys
@@ -156,7 +158,15 @@ def fetch_log(token, path):
     except _RedirectCaught as exc:
         plain = urllib.request.Request(exc.url)
         with urllib.request.urlopen(plain, timeout=240) as response:
-            return response.read().decode("utf-8", "replace")
+            raw = response.read()
+    if raw[:2] == b"\x1f\x8b":
+        raw = gzip.decompress(raw)
+    elif raw[:2] == b"PK":
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            return "\n\n".join(
+                archive.read(name).decode("utf-8", "replace") for name in archive.namelist()
+            )
+    return raw.decode("utf-8", "replace")
 
 
 def target_path(org, project, target, suffix=""):
