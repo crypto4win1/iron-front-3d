@@ -12,6 +12,7 @@ namespace IronFront
         int _phase;
         float _phaseT;
         float _phaseDur;
+        float _hudT;
         float _dmgAcc;
 
         void Start()
@@ -45,9 +46,23 @@ namespace IronFront
             }
         }
 
+        public int Phase { get { return _phase + 1; } }
+        public float PhaseRemaining { get { return Mathf.Max(0f, _phaseDur - _phaseT); } }
+
         void Update()
         {
             if (GameManager.I == null || GameManager.I.State != MatchState.Playing) return;
+
+            _hudT -= Time.deltaTime;
+            if (_hudT <= 0f)
+            {
+                _hudT = 0.25f;
+                if (UIManager.I != null)
+                {
+                    UIManager.I.SetZone(Phase, PhaseRemaining);
+                    UIManager.I.SetZoneRing(Center, Radius);
+                }
+            }
 
             _phaseT += Time.deltaTime;
             if (_phaseT >= _phaseDur && _phase < GameConfig.SafeZonePhases)

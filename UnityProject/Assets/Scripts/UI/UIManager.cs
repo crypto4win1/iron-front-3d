@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
@@ -15,6 +16,12 @@ namespace IronFront
         RectTransform _menu, _hud, _results;
         Image _healthFill, _armorFill;
         Text _ammoText, _aliveText, _toast, _resultTitle, _resultBody, _status, _profile;
+        Text _weaponText, _zoneText;
+        readonly Text[] _feed = new Text[4];
+        readonly List<string> _feedQueue = new List<string>();
+        readonly Image[] _hitmarks = new Image[4];
+        Minimap _map;
+        float _hitT;
         float _toastT;
         float _esCheck;
         bool _preparing;
@@ -216,6 +223,33 @@ namespace IronFront
 
             _toast = Txt(_hud, "", 30, GameConfig.LightGold, new Vector2(0f, 330f), new Vector2(1200f, 60f));
             _toast.canvasRenderer.SetAlpha(0f);
+
+            // Weapon name above the ammo counter.
+            _weaponText = Txt(_hud, "", 26, new Color(0.86f, 0.91f, 0.96f),
+                new Vector2(800f, -516f), new Vector2(420f, 40f), TextAnchor.MiddleRight);
+
+            // Play-zone phase and countdown, top centre.
+            _zoneText = Txt(_hud, "ZONE 1", 28, new Color(0.62f, 0.88f, 1f),
+                new Vector2(0f, 498f), new Vector2(760f, 44f));
+
+            // Kill feed: newest line first, under the alive counter.
+            for (int i = 0; i < _feed.Length; i++)
+                _feed[i] = Txt(_hud, "", 24, new Color(1f, 0.86f, 0.55f),
+                    new Vector2(-790f, 412f - i * 34f), new Vector2(720f, 30f), TextAnchor.MiddleLeft);
+
+            // Tactical minimap, top-right.
+            _map = Minimap.Create(_hud, new Vector2(-205f, -195f), 300f);
+
+            // Hit marker: four ticks around the crosshair.
+            for (int i = 0; i < 4; i++)
+            {
+                var hm = Panel(_hud, "Hitmark" + i, new Color(1f, 1f, 1f, 0f));
+                hm.rectTransform.anchorMin = hm.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                hm.rectTransform.sizeDelta = new Vector2(16f, 3f);
+                hm.rectTransform.anchoredPosition = new Vector2(i < 2 ? -13f : 13f, i % 2 == 0 ? 13f : -13f);
+                hm.rectTransform.localRotation = Quaternion.Euler(0f, 0f, i % 2 == 0 ? 45f : -45f);
+                _hitmarks[i] = hm;
+            }
         }
 
         void BuildResults()
@@ -327,6 +361,34 @@ namespace IronFront
             if (_aliveText != null) _aliveText.text = "ALIVE: " + alive;
         }
 
+        public void SetWeapon(string weapon)
+        {
+            if (_weaponText != null) _weaponText.text = weapon;
+        }
+
+        public void SetZone(int phase, float secondsRemaining)
+        {
+            if (_zoneText == null) return;
+            int s = Mathf.Max(0, Mathf.CeilToInt(secondsRemaining));
+            _zoneText.text = "ZONE " + phase + "  ·  " + (s / 60).ToString("00") + ":" + (s % 60).ToString("00");
+        }
+
+        public void SetZoneRing(Vector3 center, float radius)
+        {
+            if (_map != null) _map.SetZone(center, radius);
+        }
+
+        public void KillFeed(string line)
+        {
+            if (string.IsNullOrEmpty(line)) return;
+            _feedQueue.Insert(0, line);
+            while (_feedQueue.Count > _feed.Length) _feedQueue.RemoveAt(_feedQueue.Count - 1);
+            for (int i = 0; i < _feed.Length; i++)
+                if (_feed[i] != null) _feed[i].text = i < _feedQueue.Count ? _feedQueue[i] : "";
+        }
+
+        public void Hitmark() { _hitT = 0.22f; }
+
         public void Toast(string msg)
         {
             if (_toast == null) return;
@@ -347,6 +409,14 @@ namespace IronFront
                     Debug.LogWarning("[IRON FRONT][UI] EventSystem is missing at runtime; recreating it.");
                     EnsureEventSystem(transform);
                 }
+            }
+
+            if (_hitT > 0f)
+            {
+                _hitT -= Time.deltaTime;
+                float a = Mathf.Clamp01(_hitT / 0.22f);
+                for (int i = 0; i < _hitmarks.Length; i++)
+                    if (_hitmarks[i] != null) _hitmarks[i].color = new Color(1f, 1f, 1f, a);
             }
 
             if (_toastT > 0f && _toast != null)

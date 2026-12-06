@@ -22,6 +22,7 @@ namespace IronFront
         public float Accuracy = 0.55f;
         public string Callsign = "HOSTILE";
         public BotState State = BotState.Patrol;
+        public bool KilledByPlayer;
 
         public HumanoidRig Rig;
         public HumanoidAnimator Anim;
@@ -49,6 +50,7 @@ namespace IronFront
             _home = transform.position;
             _wander = _home;
             _col = GetComponent<CapsuleCollider>();
+            if (!BotManager.All.Contains(this)) BotManager.All.Add(this);
             _seedPhase();
             PickWander();
             Rig = HumanoidRig.Create(transform, RigLook.Enemy(_variant), "Characters/Soldier_Enemy");
@@ -335,6 +337,7 @@ namespace IronFront
             }
 
             if (Anim != null) Anim.Fire();
+            Sound.Shot(from, 0.55f);
             CombatFX.Tracer(from, end, new Color(1f, 0.62f, 0.25f), 0.04f);
             if (worldHit) CombatFX.Impact(end, -dir);
 
@@ -356,9 +359,10 @@ namespace IronFront
 
         public void TakeDamage(int dmg) { TakeDamage(dmg, _player != null ? _player.position : transform.position); }
 
-        public void TakeDamage(int dmg, Vector3 from)
+        public void TakeDamage(int dmg, Vector3 from, bool byPlayer = false)
         {
             if (_dead) return;
+            if (byPlayer) KilledByPlayer = true;
             Health -= dmg;
             if (Anim != null) Anim.Hit();
             _lastKnown = from;
@@ -378,8 +382,13 @@ namespace IronFront
             if (Anim != null) { Anim.Dead = true; Anim.Speed01 = 0f; }
             if (_col != null) _col.enabled = false;
             CombatFX.Flesh(transform.position + Vector3.up * 1.1f, new Color(0.7f, 0.15f, 0.12f));
-            if (GameManager.I != null) GameManager.I.NotifyBotDead();
+            if (GameManager.I != null) GameManager.I.NotifyBotDead(KilledByPlayer ? Callsign : null);
             Debug.Log("[IRON FRONT][AI] " + Callsign + " eliminated");
+        }
+
+        void OnDestroy()
+        {
+            BotManager.All.Remove(this);
         }
 
         void UpdateAnimator(float dt)

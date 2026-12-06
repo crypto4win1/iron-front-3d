@@ -293,6 +293,7 @@ namespace IronFront
 
                 Step("mobile-input");
                 if (MobileInput.I != null) MobileInput.I.Enable(true);
+                Sound.Ambient(true);
                 LogStage("mobile-input", sw, ref last);
 
                 Step("done");
@@ -389,10 +390,18 @@ namespace IronFront
             WorldRoot = null;
         }
 
-        public void NotifyBotDead()
+        public void NotifyBotDead(string callSign = null)
         {
             AliveCount--;
             if (UIManager.I != null) UIManager.I.RefreshAlive(AliveCount);
+
+            if (!string.IsNullOrEmpty(callSign))
+            {
+                SaveSystem.RecordKill(false);
+                if (UIManager.I != null) UIManager.I.KillFeed("YOU ELIMINATED " + callSign);
+                Debug.Log("[IRON FRONT][MATCH] kill credited to the player: " + callSign);
+            }
+
             if (AliveCount <= 1 && State == MatchState.Playing) EndMatch(true);
         }
 
@@ -412,7 +421,9 @@ namespace IronFront
             _matchRequested = false;
             ClearWorld();
             State = MatchState.Menu;
+            Sound.Ambient(false);
             if (MobileInput.I != null) MobileInput.I.Enable(false);
+            Sound.Ambient(false);
             if (UIManager.I != null) UIManager.I.ShowMenu();
         }
 

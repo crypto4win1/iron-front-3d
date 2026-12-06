@@ -26,7 +26,11 @@ namespace IronFront
             for (int i = 0; i < _mag.Length; i++) _mag[i] = _weapons[i].MagSize;
             // Start with the rifle + pistol loadout but keep the full roster available.
             _cur = 0;
-            if (UIManager.I != null && _weapons.Length > 0) UIManager.I.SetAmmo(_mag[0], _weapons[0].MagSize);
+            if (UIManager.I != null && _weapons.Length > 0)
+            {
+                UIManager.I.SetAmmo(_mag[0], _weapons[0].MagSize);
+                UIManager.I.SetWeapon(_weapons[0].Name);
+            }
         }
 
         void Update()
@@ -82,8 +86,9 @@ namespace IronFront
                 var bot = hit.collider.GetComponentInParent<BotController>();
                 if (bot != null)
                 {
-                    bot.TakeDamage(Mathf.RoundToInt(w.Damage), transform.position);
+                    bot.TakeDamage(Mathf.RoundToInt(w.Damage), transform.position, true);
                     CombatFX.Flesh(hit.point, new Color(0.75f, 0.16f, 0.12f));
+                    if (UIManager.I != null) UIManager.I.Hitmark();
                 }
                 else
                 {
@@ -96,6 +101,7 @@ namespace IronFront
             if (_pc != null && _pc.Rig != null && _pc.Rig.Muzzle != null)
                 from = _pc.Rig.Muzzle.position;
             CombatFX.Tracer(from, end, new Color(1f, 0.90f, 0.55f), 0.05f);
+            Sound.Shot(from);
             if (_pc != null) _pc.NotifyFired();
         }
 
@@ -114,7 +120,11 @@ namespace IronFront
             if (_weapons == null || _weapons.Length == 0) return;
             _cur = (_cur + 1) % _weapons.Length;
             _reloading = false;
-            if (UIManager.I != null) UIManager.I.SetAmmo(_mag[_cur], _weapons[_cur].MagSize);
+            if (UIManager.I != null)
+            {
+                UIManager.I.SetAmmo(_mag[_cur], _weapons[_cur].MagSize);
+                UIManager.I.SetWeapon(_weapons[_cur].Name);
+            }
             RebuildWeaponVisual();
             Debug.Log("[IRON FRONT][COMBAT] weapon -> " + _weapons[_cur].Name);
         }

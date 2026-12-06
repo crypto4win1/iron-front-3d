@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace IronFront
@@ -11,11 +12,13 @@ namespace IronFront
     public class BotManager : MonoBehaviour
     {
         public static BotManager I;
+        public static readonly List<BotController> All = new List<BotController>();
 
         void Awake() { I = this; }
 
         void Start()
         {
+            All.Clear();
             StartCoroutine(SpawnRoutine());
         }
 

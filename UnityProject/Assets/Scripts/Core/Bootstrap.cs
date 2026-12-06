@@ -21,6 +21,7 @@ namespace IronFront
             root.AddComponent<UIManager>();
             root.AddComponent<MobileInput>();
             root.AddComponent<PerformanceManager>();
+            root.AddComponent<Sound>();
             // Device-side tap diagnostics: every finger-down is logged with the UI
             // element it hit, so a stuck menu can be diagnosed from logcat alone.
             root.AddComponent<InputProbe>();
