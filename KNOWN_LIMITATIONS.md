@@ -99,3 +99,17 @@ The following are not yet implemented or only partially implemented.
 
 ## Unchanged
 The original web project and its APK pipeline on `main` are untouched by this branch.
+
+## v71: the blank frame was the quality-level pipeline override (device-proven)
+- The v70 device screenshot still read `pipeline=UniversalRenderPipelineAsset` and `lit shader=Universal Render Pipeline/Lit`.
+  v70 had only cleared `m_CustomRenderPipeline` in `GraphicsSettings.asset`; every level in `QualitySettings.asset` still
+  carried `customRenderPipeline: {fileID: 11400000, guid: 348835b0bf...}` (the URP asset), and a quality-level override
+  wins over the GraphicsSettings default. So the game still ran URP and still produced one black colour.
+- v71 sets `customRenderPipeline: {fileID: 0}` on all three quality levels (Low/Medium/High), so `GraphicsSettings.
+  currentRenderPipeline` is null and `Prim` picks the Standard shader as its first choice.
+- New `Assets/Scripts/Core/BuiltInPipeline.cs` runs at `RuntimeInitializeOnLoadMethod(BeforeSceneLoad)` and clears
+  `QualitySettings.renderPipeline` for every level plus `GraphicsSettings.defaultRenderPipeline`, logging the
+  before/after pipeline names. `RenderGuard` step 1 calls it again, so even a re-linked build repairs itself at runtime.
+- The on-screen report now also prints `pipelines=` (effective/quality/default) and `screen=WxH msaa= cam=on|off`.
+- `tools/unity/validate_project.py` now FAILS if a URP asset appears anywhere in `QualitySettings.asset` or if any
+  quality level has a non-zero `customRenderPipeline`, and requires `BuiltInPipeline.cs` to exist (40 checks, 0 errors).

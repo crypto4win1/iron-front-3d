@@ -141,6 +141,9 @@ namespace IronFront
         /// <summary>Step 1: a real sky colour, no fog, no MSAA - removes the whole skybox class of blank frames.</summary>
         void RepairSkyAndPipeline(Camera cam)
         {
+            // The quality-level pipeline override can survive a serialized edit; clear every
+            // slot again here so this step really lands on the built-in pipeline.
+            BuiltInPipeline.Force();
             RenderSettings.skybox = null;
             RenderSettings.fog = false;
             QualitySettings.antiAliasing = 0;
@@ -251,6 +254,9 @@ namespace IronFront
             sb.AppendLine("api=" + SystemInfo.graphicsDeviceType + "  gpu=" + SystemInfo.graphicsDeviceName);
             sb.AppendLine("pipeline=" + (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline != null
                 ? UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline.GetType().Name : "BuiltIn"));
+            sb.AppendLine("pipelines=" + BuiltInPipeline.Describe());
+            sb.AppendLine("screen=" + Screen.width + "x" + Screen.height + "  msaa=" + QualitySettings.antiAliasing +
+                          "  cam=" + (cam != null && cam.enabled ? "on" : "off"));
             sb.AppendLine("camera=" + (cam != null ? cam.transform.position.ToString("F1") : "none") +
                           "  fov=" + (cam != null ? cam.fieldOfView.ToString("F0") : "-"));
             sb.AppendLine("lit shader=" + (Prim.Lit != null ? Prim.Lit.name : "NONE"));

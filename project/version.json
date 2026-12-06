@@ -1,11 +1,11 @@
 {
-  "build": "v70",
-  "code": 70,
+  "build": "v71",
+  "code": 71,
   "date": "2026-12-06",
   "page": "https://iron-front-3d-enhanced-mobile-xr7ugm.freebuff.site",
   "apk": "https://github.com/crypto4win1/iron-front-3d/releases/latest/download/IronFront3D.apk",
   "notes": {
-    "ar": "v70 — الحل النهائي للشاشة البيضاء: تقرير الرسومات على جهازك أثبت أن URP لا ينتج أي إطار (colours=1، أسود، 10758 مجسماً موجوداً). لذلك انتقلت اللعبة إلى خط Unity المدمج (Built-in) الذي لا يحتاج Blit/Resolve، مع تفعيل شيدر Standard داخل البناء، وإطفاء MSAA. + تقرير الرسومات يعرض الآن الشيدر المستخدم.",
-    "en": "v70 - the device GRAPHICS REPORT proved URP never produces a frame on Mali/GLES3 (colours=1, black, 10758 renderers alive). The game now runs on Unity's Built-in pipeline, which has no blit/resolve stage, with the Standard shader pinned into the build and MSAA off. The report also names the lit shader."
+    "ar": "v71 — السبب الحقيقي للشاشة البيضاء: في v70 أُزيل URP من GraphicsSettings فقط، لكن كل مستوى جودة في QualitySettings كان لا يزال يفرض أصل URP، وتجاوز الجودة يتقدّم على الافتراضي. تقرير الجهاز أثبت ذلك (pipeline=UniversalRenderPipelineAsset). الآن كل المستويات على Built-in + إجبار وقت التشغيل (BuiltInPipeline) لا يمكن تجاوزه، وتقرير الرسومات يعرض pipelines=/screen=.",
+    "en": "v71 - the real cause of the blank frame: v70 only unlinked URP from GraphicsSettings, but every quality level in QualitySettings still forced the URP asset, and the quality override beats the default - exactly what the device report showed (pipeline=UniversalRenderPipelineAsset). All levels are now built-in plus a runtime hard lock (BuiltInPipeline) that no serialized override can beat, and the report adds pipelines=/screen= lines."
   }
 }

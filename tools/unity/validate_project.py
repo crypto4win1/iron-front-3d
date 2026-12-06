@@ -201,11 +201,17 @@ def check_urp():
         err("missing QualitySettings.asset")
     else:
         qbody = read(qs)
-        if urp_guid not in qbody:
-            err("QualitySettings.asset does not reference the URP asset")
+        # v71: a per-level quality override beats the GraphicsSettings default. v70 cleared only
+        # the default, so the device still ran URP (report: pipeline=UniversalRenderPipelineAsset)
+        # and still drew nothing. Every level must now be built-in.
+        if urp_guid in qbody:
+            err("QualitySettings.asset still overrides the pipeline with the URP asset on a quality level")
+        overrides = re.findall(r"customRenderPipeline:\s*(\S.*)$", qbody, re.M)
+        bad = [o for o in overrides if "{fileID: 0}" not in o]
+        if bad:
+            err("QualitySettings.asset has %d quality levels with a custom render pipeline: %s" % (len(bad), bad[0]))
         else:
-            levels = len(re.findall(r"customRenderPipeline:", qbody))
-            ok("QualitySettings.asset links URP on %d quality levels" % levels)
+            ok("QualitySettings.asset keeps all %d quality levels on the built-in pipeline" % len(overrides))
 
 
 def all_metas():
@@ -239,6 +245,7 @@ def check_scripts():
         "Assets/Scripts/Core/GameManager.cs",
         "Assets/Scripts/Core/GameConfig.cs",
         "Assets/Scripts/Core/Prim.cs",
+        "Assets/Scripts/Core/BuiltInPipeline.cs",
         "Assets/Scripts/Core/SceneFlow.cs",
         "Assets/Scripts/World/MapGenerator.cs",
         "Assets/Scripts/World/Door.cs",

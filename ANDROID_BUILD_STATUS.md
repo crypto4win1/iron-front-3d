@@ -326,3 +326,14 @@ Unity لا يمكن تفعيله في CI دون ترخيص يملكه صاحب �
 - `LoadingScreen`: إن تعذّر تحميل `MainMenu` يُعرض لوبي وقت التشغيل بدل شاشة تحميل ميتة.
 - **لا يزال غير مبني على جهاز:** لا ترخيص Unity ولا جهاز في هذه البيئة؛ يلزم بناء APK جديد للتحقق من
   `[IRON FRONT][FLOW]` في logcat (يجب ألا يظهر أي `StartMatch` قبل ضغط زر المود).
+
+## 5) v71 — إصلاح جذر المشكلة (تجاوز الجودة للـpipeline)
+
+- تقرير الجهاز من v70 طبع `pipeline=UniversalRenderPipelineAsset` و`lit shader=Universal Render Pipeline/Lit`
+  رغم أن v70 أزال URP من `GraphicsSettings.asset`. السبب: كل مستوى جودة في `QualitySettings.asset` كان لا يزال
+  يحمل `customRenderPipeline` يشير إلى أصل URP، و**تجاوز الجودة يتقدّم على الافتراضي**.
+- v71: `customRenderPipeline: {fileID: 0}` في المستويات الثلاثة (Low/Medium/High) + سكربت `BuiltInPipeline.cs`
+  يفرض Built-in وقت التشغيل قبل تحميل المشهد (ويعيد الفرض في خطوة الإصلاح الأولى داخل `RenderGuard`).
+- تقرير الرسومات يعرض `pipelines=effective/quality/default` و`screen=WxH msaa=`، وتقرير اللوبي يعرض BUILT-IN.
+- `validate_project.py` صار يفشل إن عاد أي مستوى جودة لربط URP (40 فحصاً، 0 أخطاء).
+- البناء والتحقق من الإطار على جهاز حقيقي يظل خارج هذه البيئة (لا جهاز، لا `adb`، لا `/dev/kvm`).
