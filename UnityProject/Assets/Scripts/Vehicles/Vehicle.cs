@@ -116,7 +116,7 @@ namespace IronFront
                 head.transform.SetParent(_body, false);
                 head.transform.localPosition = new Vector3(0f, 1.0f, length * 0.42f);
                 head.type = LightType.Spot;
-                head.range = 34f; head.angle = 55f; head.intensity = 2.1f;
+                head.range = 34f; head.spotAngle = 55f; head.intensity = 2.1f;
                 head.color = new Color(1f, 0.94f, 0.78f);
                 head.shadows = LightShadows.None;
                 _lights.Add(head);
