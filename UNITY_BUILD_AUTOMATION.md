@@ -76,14 +76,24 @@ python3 tools/unity/uba.py build --wait --out Builds/IronFront3D.apk  # بناء
 وجود `lib/arm64-v8a/libil2cpp.so` و`assets/bin/Data` (أي أنه بناء Unity حقيقي وليس ملفاً آخر).
 سكربت الأتمتة هذا **لا يغطي** إنشاء الـtarget ولا ربط GitHub — هذان يحتاجان تفويضك من اللوحة.
 
-## قراءة أخطاء ترجمة C#
-أول بناء حقيقي هو أول ترجمة فعلية لأكواد C# الـ24 في المشروع (لم تُترجم أبداً من قبل).
-إن فشل البناء:
+## قراءة أخطاء ترجمة C# (بدون فتح اللوحة)
+`uba.py` يستطيع الآن جلب سجل البناء كاملاً عبر V2 API:
 
-1. افتح سجل البناء في اللوحة وابحث عن `error CS`.
-2. انسخ الأسطر التي تبدأ بـ`Assets/...cs(line,col): error CSxxxx:` وأرسلها لي، أو اقرأ السجل مباشرة
-   إن شغّلت البناء عبر `uba.py` (سيطبع حالة الفشل ورابط صفحة البناء).
-3. أُصلح الأخطاء في نفس الفرع، ثم `git push` — أو أعد البناء يدوياً — حتى ينجح البناء.
+```bash
+python3 tools/unity/uba.py show --build 14   # ملخص البناء JSON
+python3 tools/unity/uba.py log  --build 14   # السجل الكامل (error CS تظهر هنا)
+```
+
+نقطة `/log` تعيد تحويلاً إلى رابط موقّع يرفض ترويسة المصادقة، لذلك السكربت يقرأ الـredirect
+بدون ترويسة ثم يفكّ ضغط gzip/zip تلقائياً. يوجد أيضاً workflow جاهز:
+**Actions → Unity Cloud Build Log → Run workflow** مع رقم البناء، ويطبع الملخص والسجل في صفحة
+التشغيل (`.github/workflows/unity-build-log.yml`).
+
+خطوات الإصلاح:
+
+1. `python3 tools/unity/uba.py log --build N` أو شغّل workflow السجل وابحث عن `error CS`.
+2. أصلح الأسطر `Assets/...cs(line,col): error CSxxxx:` في نفس الفرع ثم `git push`.
+3. أعد تشغيل workflow **Unity Cloud Build (Build Automation)** حتى ينجح البناء.
 
 البناء الناجح ينتج `IronFront3D.apk` كـArtifact في Unity Cloud؛ رابط التنزيل المباشر يظهر في صفحة
 البناء (زر Download artifact) ويُنزَّل محلياً أيضاً بـ`uba.py download --build N --out Builds/IronFront3D.apk`.

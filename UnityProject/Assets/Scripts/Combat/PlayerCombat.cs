@@ -80,7 +80,7 @@ namespace IronFront
             Vector3 o = cam.transform.position;
             Vector3 d = cam.transform.forward;
             Vector3 end = o + d * w.Range;
-            if (Physics.Raycast(o, d, out var hit, w.Range, ~0, QueryTriggerInteraction.Ignore))
+            if (RaycastSkipPlayer(o, d, w.Range, out var hit))
             {
                 end = hit.point;
                 var bot = hit.collider.GetComponentInParent<BotController>();
@@ -103,6 +103,24 @@ namespace IronFront
             CombatFX.Tracer(from, end, new Color(1f, 0.90f, 0.55f), 0.05f);
             Sound.Shot(from);
             if (_pc != null) _pc.NotifyFired();
+        }
+
+        /// <summary>
+        /// Raycast that ignores the shooter's own capsule. The third-person camera sits
+        /// behind the soldier, so a steep look-down ray would otherwise stop on his head.
+        /// </summary>
+        static bool RaycastSkipPlayer(Vector3 origin, Vector3 dir, float range, out RaycastHit best)
+        {
+            best = default;
+            float nearest = float.MaxValue;
+            var hits = Physics.RaycastAll(origin, dir, range, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits.Length; i++)
+            {
+                if (hits[i].collider == null) continue;
+                if (hits[i].collider.GetComponentInParent<PlayerController>() != null) continue;
+                if (hits[i].distance < nearest) { nearest = hits[i].distance; best = hits[i]; }
+            }
+            return best.collider != null;
         }
 
         void Reload()

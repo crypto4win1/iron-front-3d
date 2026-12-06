@@ -141,8 +141,14 @@ namespace IronFront
             Vector3 o = cam.transform.position;
             Vector3 d = cam.transform.forward;
             AimPoint = o + d * 120f;
-            if (Physics.Raycast(o, d, out var hit, 220f, ~0, QueryTriggerInteraction.Ignore))
-                AimPoint = hit.point;
+            var hits = Physics.RaycastAll(o, d, 220f, ~0, QueryTriggerInteraction.Ignore);
+            float nearest = float.MaxValue;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                if (hits[i].collider == null) continue;
+                if (hits[i].collider.GetComponentInParent<PlayerController>() != null) continue;
+                if (hits[i].distance < nearest) { nearest = hits[i].distance; AimPoint = hits[i].point; }
+            }
 
             // Face the aim direction while engaging, otherwise face the movement direction.
             Vector3 flat = AimPoint - transform.position; flat.y = 0f;

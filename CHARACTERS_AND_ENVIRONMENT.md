@@ -112,6 +112,27 @@ outboard, rub rails, nav light). Wheels spin with speed, the chassis follows the
 lights switch on when occupied, damage smokes and the vehicle explodes (ejecting and
 damaging the driver).
 
+## 7. In-match HUD, minimap and audio
+
+* **Minimap** (`Assets/Scripts/UI/Minimap.cs`): north-up 300 px panel showing the player in
+  the centre, hostile blips within 220 m (bright red while they are engaging), and the
+  shrinking play-zone ring clipped to the panel. Blips are pooled `Image`s refreshing at
+  ~7 Hz.
+* **Play-zone status**: `SafeZone` publishes phase + remaining seconds; the HUD prints
+  `ZONE n · MM:SS` and feeds the same ring to the minimap.
+* **Weapon readout**: the equipped weapon name sits above the ammo counter and updates on
+  swap.
+* **Kill feed**: `YOU ELIMINATED HOSTILE-xx` lines, newest first, and every player kill is
+  recorded in the save profile (`SaveSystem.RecordKill`).
+* **Hit marker**: four ticks flash around the crosshair on a confirmed hit.
+* **Audio** (`Assets/Scripts/Core/Sound.cs`): twelve pooled 3D `AudioSource`s for rifle
+  shots (positioned at the real muzzle, so distant bots sound distant) plus a looping
+  ambience bed during a match. Clips load from `Resources/Audio`; a missing clip only
+  logs a warning.
+* **Aim/shoot ray filter**: the third-person camera sits behind the soldier, so both the
+  aim point and the bullet raycast skip the player's own capsule instead of stopping on
+  his head.
+
 ## What is verified / not verified in this environment
 
 * `python3 tools/unity/validate_project.py` → 40 checks passed, 0 warnings, 0 errors.
