@@ -1,11 +1,11 @@
 {
-  "build": "v69",
-  "code": 69,
+  "build": "v70",
+  "code": 70,
   "date": "2026-12-06",
   "page": "https://iron-front-3d-enhanced-mobile-xr7ugm.freebuff.site",
   "apk": "https://github.com/crypto4win1/iron-front-3d/releases/latest/download/IronFront3D.apk",
   "notes": {
-    "ar": "v69 — إصلاح الشاشة البيضاء: يُجبر التطبيق على OpenGLES3 بدل Vulkan (سبب اختفاء المجسمات ثلاثية الأبعاد مع بقاء الواجهة والصوت)، مع حارس إطار ذاتي يفحص صورة الكاميرا فعلياً ويصلح السماء/الكاميرا/المواد تلقائياً ثم يعرض تقريراً على الشاشة. + لوبي احترافي جديد بشاشة DEPLOY وثلاث بطاقات وضع، وأشرطة صحة/درع ظاهرة، وعصا تحكم مرئية.",
-    "en": "v69 - blank-screen fix: the Android build now forces OpenGLES3 instead of Vulkan (the cause of a drawn HUD over an empty 3D frame), plus a self-healing render guard that samples the real camera frame, repairs sky/camera/materials and reports on screen. New professional DEPLOY lobby, visible health/armor bars and a visible joystick."
+    "ar": "v70 — الحل النهائي للشاشة البيضاء: تقرير الرسومات على جهازك أثبت أن URP لا ينتج أي إطار (colours=1، أسود، 10758 مجسماً موجوداً). لذلك انتقلت اللعبة إلى خط Unity المدمج (Built-in) الذي لا يحتاج Blit/Resolve، مع تفعيل شيدر Standard داخل البناء، وإطفاء MSAA. + تقرير الرسومات يعرض الآن الشيدر المستخدم.",
+    "en": "v70 - the device GRAPHICS REPORT proved URP never produces a frame on Mali/GLES3 (colours=1, black, 10758 renderers alive). The game now runs on Unity's Built-in pipeline, which has no blit/resolve stage, with the Standard shader pinned into the build and MSAA off. The report also names the lit shader."
   }
 }

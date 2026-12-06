@@ -179,7 +179,17 @@ def check_urp():
         err("missing GraphicsSettings.asset")
     else:
         gbody = read(gs)
-        if urp_guid not in gbody:
+        builtin = "m_CustomRenderPipeline: {fileID: 0}" in gbody
+        if builtin:
+            # v70 runs on the built-in pipeline on purpose: URP never produced a frame on the
+            # Mali/GLES3 device (the device GRAPHICS REPORT showed a single black colour with
+            # 10758 renderers alive). Built-in has no blit/resolve stage to lose, so the only
+            # requirement is that the Standard shader it renders with ships in the build.
+            if "{fileID: 46, guid: 0000000000000000f000000000000000" in gbody:
+                ok("built-in pipeline with the Standard shader pinned into Always Included Shaders")
+            else:
+                err("built-in pipeline without the Standard shader in Always Included Shaders")
+        elif urp_guid not in gbody:
             err("GraphicsSettings.asset does not reference the URP asset (unlinked pipeline)")
         else:
             ok("GraphicsSettings.asset links the URP asset")

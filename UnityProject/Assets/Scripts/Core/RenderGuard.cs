@@ -253,6 +253,7 @@ namespace IronFront
                 ? UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline.GetType().Name : "BuiltIn"));
             sb.AppendLine("camera=" + (cam != null ? cam.transform.position.ToString("F1") : "none") +
                           "  fov=" + (cam != null ? cam.fieldOfView.ToString("F0") : "-"));
+            sb.AppendLine("lit shader=" + (Prim.Lit != null ? Prim.Lit.name : "NONE"));
             sb.AppendLine("renderers=" + Object.FindObjectsOfType<Renderer>().Length +
                           "  scene=" + UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
             for (int i = 0; i < _history.Count && i < 4; i++) sb.AppendLine(_history[_history.Count - 1 - i]);

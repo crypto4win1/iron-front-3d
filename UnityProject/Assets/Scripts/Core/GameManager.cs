@@ -355,7 +355,9 @@ namespace IronFront
             cam.clearFlags = RenderSettings.skybox != null ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.66f, 0.73f, 0.80f);
             cam.allowHDR = false;
-            cam.allowMSAA = true;
+            // MSAA on a Mali GLES3 device goes through a resolve blit; v69 proved that path can
+            // leave the whole frame untouched, so it stays off and the pipeline clears directly.
+            cam.allowMSAA = false;
             Debug.Log("[IRON FRONT][GFX] camera ready | clear=" + cam.clearFlags +
                       " | skybox=" + (RenderSettings.skybox != null ? RenderSettings.skybox.shader.name : "none") +
                       " | culling=0x" + cam.cullingMask.ToString("X") +

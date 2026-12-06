@@ -26,10 +26,14 @@ namespace IronFront
                 if (_lit != null) return _lit;
 
                 bool urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline != null;
+                // v70 runs on the built-in pipeline on purpose: URP produced no frame at all on
+                // Mali/GLES3 (the blit never reached the backbuffer). Built-in has no resolve
+                // step, so Standard is the first choice there and URP/Lit stays for URP scenes.
                 if (urp) _lit = Shader.Find("Universal Render Pipeline/Lit");
                 if (_lit == null) _lit = Shader.Find("Standard");
                 if (_lit == null) _lit = Shader.Find("Universal Render Pipeline/Lit");
                 if (_lit == null) _lit = Shader.Find("Universal Render Pipeline/Unlit");
+                if (_lit == null) _lit = Shader.Find("Legacy Shaders/Diffuse");
                 if (_lit == null) _lit = Shader.Find("Unlit/Texture");
                 if (_lit == null) _lit = Shader.Find("Sprites/Default");
 
@@ -47,7 +51,13 @@ namespace IronFront
         /// </summary>
         static Material Base()
         {
-            if (_base == null) _base = Resources.Load<Material>("Materials/IF_Lit");
+            if (_base == null)
+            {
+                // IF_Lit.mat is authored with the URP/Lit shader: under the built-in pipeline it
+                // would render as an unsupported (magenta) material, so it is skipped there.
+                if (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline == null) return null;
+                _base = Resources.Load<Material>("Materials/IF_Lit");
+            }
             return _base;
         }
 
