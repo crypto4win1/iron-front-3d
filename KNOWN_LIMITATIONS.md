@@ -57,5 +57,27 @@ The following are not yet implemented or only partially implemented.
   white screen with controls on it.
 - Source-level only: no APK was built with this change, so the lobby flow is not device-verified.
 
+## v69 blank-frame root cause and guard
+- The v68 APK was built with Unity's default Android graphics API order (Vulkan first). On devices whose Vulkan
+  driver cannot complete URP's frame, the camera pass produces nothing while the overlay canvas and audio keep
+  working: the exact "HUD over a white screen" that was reported. An APK-content audit proved every shader the
+  world needs (URP/Lit, Skybox/Procedural, CoreBlit, UI/Default, Unlit/Color) and every texture/material name
+  were already inside `assets/bin/Data`, so the loss happened after the camera pass, not in the asset pipeline.
+- v69 pins `OpenGLES3` in `ProjectSettings/ProjectSettings.asset` (`m_BuildTargetGraphicsAPIs`,
+  `m_Automatic: 0`) and disables Android MTR rendering.
+- `RenderGuard` samples a real 40x40 camera render every few seconds and repairs, in order: solid sky / fog off /
+  MSAA off, camera lifted above the player (a third-person camera can end up inside geometry), every material
+  rebuilt as `Unlit/Color`. If the frame is still blank it draws a "GRAPHICS REPORT" panel on screen with the
+  API, GPU, pipeline, camera position and renderer count, so one screenshot identifies the failure.
+- HUD fixes: the health and armor bars used `Image.Type.Filled` without a sprite, which draws nothing - they now
+  carry `UIKit.Round`. The joystick base/knob were 12%/32% white (invisible on a bright frame) and are now a dark
+  ring with a bright knob.
+- Lobby rebuilt as a two-panel DEPLOY screen (identity + features on the left, SOLO/DUO/SQUAD cards with mode
+  descriptions on the right, version line showing the real graphics backend). The lobby gate from v68 is unchanged:
+  no match can start without tapping a mode.
+- Still not device-verified: this environment has no Android device, no adb and no `/dev/kvm`, so the emulator
+  route is unavailable. Verification for v69 is: Unity Cloud Build #17 succeeded, the APK contains the new lobby
+  and guard strings, and the release download link resolves to the new build.
+
 ## Unchanged
 The original web project and its APK pipeline on `main` are untouched by this branch.

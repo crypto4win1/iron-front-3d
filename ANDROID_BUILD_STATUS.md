@@ -1,3 +1,29 @@
+> ### ✅ Unity Build #17 (v69) — إصلاح الشاشة البيضاء + لوبي DEPLOY
+>
+> | البند | القيمة |
+> |---|---|
+> | Target / Build | `android-apk` / **#17** (commit `dbcb981`) |
+> | الناتج | `IronFront3D.apk` — 23,845,952 بايت |
+> | SHA256 | `d5e4acf5f3e7eb0397c87b6be18b4190653999977884f677ddf70ecaa7022585` |
+> | رابط دائم | https://github.com/crypto4win1/iron-front-3d/releases/latest/download/IronFront3D.apk |
+> | تشغيل الـworkflow | https://github.com/crypto4win1/iron-front-3d/actions/runs/47596491994 |
+>
+> **التشخيص:** فحصتُ محتوى APK الحقيقي: كل الشيدرات المطلوبة (`URP/Lit`, `Skybox/Procedural`, `CoreBlit`,
+> `UI/Default`, `Unlit/Color`) وكل الأسماء النسيجية (`IF_Grass` … `Materials/IF_Lit`) موجودة داخل
+> `assets/bin/Data`. إذن لا شيء ناقص من الأصول — ما يضيع هو **صورة الكاميرا**، لا الواجهة. السبب المرجّح:
+> بناء Android بقائمة الرسوم الافتراضية (Vulkan أولاً) مع URP.
+>
+> **الإصلاح:** `m_BuildTargetGraphicsAPIs` في `ProjectSettings.asset` تفرض `OpenGLES3` (`0b000000`،
+> `m_Automatic: 0`)، و`mobileMTRendering.Android: 0`.
+> **حارس إطار**: `RenderGuard.cs` يقرأ صورة الكاميرا فعلياً كل بضع ثوانٍ ويصلح السماء/موضع الكاميرا/المواد،
+> ثم يعرض تقريراً على الشاشة إن بقي الإطار فارغاً.
+> **واجهة**: أشرطة الصحة/الدرع (كانت `Filled` بلا Sprite = غير مرئية) وعصا التحكم أصبحت مرئية، ولوبي جديد
+> من لوحتين مع بطاقات SOLO/DUO/SQUAD وسطر إصدار يوضح خط الرسوم.
+>
+> **ما لم يُختبر:** لا جهاز أندرويد ولا `adb` ولا `/dev/kvm` هنا، فالتشغيل الفعلي غير ممكن — التحقق المتاح:
+> نجاح البناء #17 + وجود سلاسل اللوبي والحارس داخل APK + عمل رابط التحميل. جرّب النسخة وأرسل لقطة شاشة
+> لتقرير الرسومات إن ظهرت.
+>
 > ### ✅ Unity Build Automation — Build #16 (نجح، 2026-12-06) — نسخة v68: جنود Humanoid + واجهة مباراة كاملة
 >
 > | البند | القيمة |
