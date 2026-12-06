@@ -155,32 +155,84 @@ namespace IronFront
             var p = Panel(_canvas.transform, "Menu", GameConfig.Navy);
             _menu = p.rectTransform;
 
-            // Lobby header: the player profile, read from the local save. The menu is the
-            // first thing the player sees, so it carries the identity of the game as well
-            // as the way in (SOLO / DUO / SQUAD).
+            var muted = new Color(0.62f, 0.70f, 0.80f);
+            var gold = GameConfig.Gold;
 
-            // Depth backdrop: a lighter band behind the title and a gradient wash that
-            // fades to black at the bottom, so the menu does not look like a flat sheet.
-            var wash = Panel(_menu, "MenuGloss", new Color(0.10f, 0.16f, 0.24f, 0.75f));
-            wash.rectTransform.anchorMin = new Vector2(0f, 0.55f);
-            wash.rectTransform.anchorMax = new Vector2(1f, 1f);
-            wash.rectTransform.offsetMin = Vector2.zero;
-            wash.rectTransform.offsetMax = Vector2.zero;
+            // ---- left half: identity ------------------------------------------------
+            var hero = Panel(_menu, "Hero", new Color(0.043f, 0.071f, 0.118f, 1f));
+            hero.rectTransform.anchorMin = new Vector2(0f, 0f);
+            hero.rectTransform.anchorMax = new Vector2(0.60f, 1f);
+            hero.rectTransform.offsetMin = Vector2.zero;
+            hero.rectTransform.offsetMax = Vector2.zero;
 
-            _profile = Txt(_menu, "", 28, Color.white, new Vector2(0f, 430f), new Vector2(1600f, 50f));
-            var title = Txt(_menu, "IRON FRONT 3D", 80, GameConfig.Gold, new Vector2(0f, 300f), new Vector2(1600f, 120f));
+            // Warm light behind the title so the panel reads as depth, not a flat sheet.
+            var glow = Panel(hero.rectTransform, "Glow", new Color(0.94f, 0.66f, 0.20f, 0.085f));
+            glow.rectTransform.anchorMin = new Vector2(-0.35f, 0.22f);
+            glow.rectTransform.anchorMax = new Vector2(1.15f, 1.25f);
+            glow.rectTransform.offsetMin = Vector2.zero;
+            glow.rectTransform.offsetMax = Vector2.zero;
+
+            _profile = Txt(hero.rectTransform, "", 26, muted, new Vector2(0f, 400f), new Vector2(980f, 40f), TextAnchor.MiddleLeft);
+
+            var title = Txt(hero.rectTransform, "IRON FRONT", 116, Color.white, new Vector2(0f, 215f), new Vector2(1000f, 150f), TextAnchor.MiddleLeft);
             title.fontStyle = FontStyle.Bold;
-            Txt(_menu, "BATTLE ROYALE  ·  50 FIGHTERS  ·  4 DROPS", 30, GameConfig.LightGold, new Vector2(0f, 200f), new Vector2(1600f, 60f));
+            var title3d = Txt(hero.rectTransform, "3D", 116, gold, new Vector2(470f, 215f), new Vector2(220f, 150f), TextAnchor.MiddleLeft);
+            title3d.fontStyle = FontStyle.Bold;
 
-            Btn(_menu, "SOLO", new Vector2(0f, 40f), new Vector2(560f, 112f), GameConfig.Gold, () => StartMode(MatchMode.Solo), GameConfig.Navy);
-            Btn(_menu, "DUO", new Vector2(0f, -92f), new Vector2(560f, 112f), GameConfig.Blue, () => StartMode(MatchMode.Duo), Color.white);
-            Btn(_menu, "SQUAD", new Vector2(0f, -224f), new Vector2(560f, 112f), GameConfig.Blue, () => StartMode(MatchMode.Squad), Color.white);
+            Txt(hero.rectTransform, "BATTLE ROYALE", 46, gold, new Vector2(0f, 110f), new Vector2(1000f, 60f), TextAnchor.MiddleLeft);
+            Txt(hero.rectTransform, "50 FIGHTERS  ·  ONE SURVIVOR  ·  OFFLINE READY", 28, muted,
+                new Vector2(0f, 40f), new Vector2(1000f, 40f), TextAnchor.MiddleLeft);
 
-            _status = Txt(_menu, "", 26, GameConfig.LightGold, new Vector2(0f, -352f), new Vector2(1500f, 50f));
-            Txt(_menu, "TAP A MODE TO DEPLOY  ·  OFFLINE BOTS  ·  NO INTERNET NEEDED", 24,
-                new Color(0.72f, 0.77f, 0.82f), new Vector2(0f, -424f), new Vector2(1500f, 40f));
-            Txt(_menu, "v" + GameConfig.VersionCode + "  ·  URP textured world", 22,
-                new Color(0.72f, 0.77f, 0.82f), new Vector2(0f, -482f), new Vector2(1200f, 40f));
+            var div = Panel(hero.rectTransform, "Divider", new Color(0.85f, 0.62f, 0.18f, 0.55f));
+            div.rectTransform.anchorMin = div.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            div.rectTransform.sizeDelta = new Vector2(620f, 3f);
+            div.rectTransform.anchoredPosition = new Vector2(-70f, -20f);
+
+            Txt(hero.rectTransform, "·  HUMANOID SOLDIERS, FULL COMBAT ANIMATION", 28, muted,
+                new Vector2(0f, -80f), new Vector2(980f, 36f), TextAnchor.MiddleLeft);
+            Txt(hero.rectTransform, "·  TEXTURED 3D WORLD, HOUSES, VEHICLES, LOOT", 28, muted,
+                new Vector2(0f, -128f), new Vector2(980f, 36f), TextAnchor.MiddleLeft);
+            Txt(hero.rectTransform, "·  TACTICAL HUD, MINIMAP, SAFE ZONE, KILL FEED", 28, muted,
+                new Vector2(0f, -176f), new Vector2(980f, 36f), TextAnchor.MiddleLeft);
+
+            // ---- right half: deploy panel ------------------------------------------
+            var side = Panel(_menu, "Side", new Color(0.058f, 0.090f, 0.145f, 1f));
+            side.rectTransform.anchorMin = new Vector2(0.60f, 0f);
+            side.rectTransform.anchorMax = new Vector2(1f, 1f);
+            side.rectTransform.offsetMin = Vector2.zero;
+            side.rectTransform.offsetMax = Vector2.zero;
+
+            // A gold hairline separates the two halves.
+            var seam = Panel(_menu, "Seam", new Color(0.85f, 0.62f, 0.18f, 0.45f));
+            seam.rectTransform.anchorMin = seam.rectTransform.anchorMax = new Vector2(0.60f, 0.5f);
+            seam.rectTransform.sizeDelta = new Vector2(2f, 1080f);
+            seam.rectTransform.anchoredPosition = Vector2.zero;
+
+            Txt(side.rectTransform, "DEPLOY", 44, gold, new Vector2(0f, 372f), new Vector2(640f, 56f));
+            Txt(side.rectTransform, "CHOOSE YOUR MODE", 24, muted, new Vector2(0f, 322f), new Vector2(640f, 36f));
+
+            Btn(side.rectTransform, "SOLO", new Vector2(0f, 196f), new Vector2(560f, 116f), gold, () => StartMode(MatchMode.Solo), GameConfig.Navy);
+            Txt(side.rectTransform, "1 VS 49  ·  LAST PLAYER STANDING", 24, muted, new Vector2(0f, 128f), new Vector2(600f, 30f));
+
+            Btn(side.rectTransform, "DUO", new Vector2(0f, 44f), new Vector2(560f, 116f), GameConfig.Blue, () => StartMode(MatchMode.Duo), Color.white);
+            Txt(side.rectTransform, "2 VS 48  ·  BOTS FILL THE LOBBY", 24, muted, new Vector2(0f, -24f), new Vector2(600f, 30f));
+
+            Btn(side.rectTransform, "SQUAD", new Vector2(0f, -108f), new Vector2(560f, 116f), GameConfig.Blue, () => StartMode(MatchMode.Squad), Color.white);
+            Txt(side.rectTransform, "4 VS 46  ·  BOTS FILL THE LOBBY", 24, muted, new Vector2(0f, -176f), new Vector2(600f, 30f));
+
+            _status = Txt(side.rectTransform, "", 26, GameConfig.LightGold, new Vector2(0f, -256f), new Vector2(640f, 40f));
+            Txt(side.rectTransform, "TAP A MODE TO DEPLOY  ·  NO INTERNET NEEDED", 22, muted,
+                new Vector2(0f, -312f), new Vector2(640f, 32f));
+            Txt(side.rectTransform, "v" + GameConfig.VersionCode + "  ·  " + GraphicsLine(), 20, muted,
+                new Vector2(0f, -372f), new Vector2(640f, 30f));
+        }
+
+        /// <summary>Names the graphics backend on the lobby, so a device report is self-describing.</summary>
+        static string GraphicsLine()
+        {
+            string api = SystemInfo.graphicsDeviceType.ToString();
+            string pipeline = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline != null ? "URP" : "BUILT-IN";
+            return pipeline + " · " + api;
         }
 
         void BuildHud()
@@ -202,6 +254,7 @@ namespace IronFront
             var hf = Panel(hb.rectTransform, "HealthFill", GameConfig.Green);
             hf.rectTransform.anchorMin = Vector2.zero; hf.rectTransform.anchorMax = Vector2.one;
             hf.rectTransform.offsetMin = new Vector2(2f, 2f); hf.rectTransform.offsetMax = new Vector2(-2f, -2f);
+            hf.sprite = UIKit.Round;  // a Filled Image needs a sprite, otherwise it draws nothing
             hf.type = Image.Type.Filled; hf.fillMethod = Image.FillMethod.Horizontal; hf.fillAmount = 1f;
             _healthFill = hf;
 
@@ -214,6 +267,7 @@ namespace IronFront
             var af = Panel(ab.rectTransform, "ArmorFill", new Color(0.25f, 0.5f, 0.9f));
             af.rectTransform.anchorMin = Vector2.zero; af.rectTransform.anchorMax = Vector2.one;
             af.rectTransform.offsetMin = new Vector2(2f, 2f); af.rectTransform.offsetMax = new Vector2(-2f, -2f);
+            af.sprite = UIKit.Round;
             af.type = Image.Type.Filled; af.fillMethod = Image.FillMethod.Horizontal; af.fillAmount = 0f;
             _armorFill = af;
 

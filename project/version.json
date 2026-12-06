@@ -1,11 +1,11 @@
 {
-  "build": "v68",
-  "code": 68,
+  "build": "v69",
+  "code": 69,
   "date": "2026-12-06",
   "page": "https://iron-front-3d-enhanced-mobile-xr7ugm.freebuff.site",
   "apk": "https://github.com/crypto4win1/iron-front-3d/releases/latest/download/IronFront3D.apk",
   "notes": {
-    "ar": "نسخة v68 (الدفعة الكبرى): جنود Humanoid حقيقيون بهيكل عظمي كامل (حوض، عمود فقري، صدر، رقبة، رأس، كتف/مرفق/كف، ورك/ركبة/قدم) وحركات مشي وجري وركوع وزحف وتصويب بيدين وارتداد إطلاق وتعبئة وإصابة وسقوط. أعداء بذكاء حالات: دورية، إنذار، اشتباك، التفاف، مع خط رؤية ونيران متقطعة ومناورة وتفادي عوائق. مبانٍ بنوافذ مؤطرة وشرفات وأثاث داخلي، مستودعات بأرصفة تحميل وحاويات، أبراج مراقبة، مهبط طائرات وخيام ومستودع وقود، أعمدة إنارة وسيارات محطمة، وغابات متعددة الطبقات. مركبات مفصلة بعجلات تدور وميل مع الأرض. واجهة المباراة: خريطة مصغرة، عدّاد المنطقة، سجل قتل، اسم السلاح، علامة إصابة، وصوت إطلاق ثلاثي الأبعاد.",
-    "en": "v68 (major pass): real Humanoid soldiers with a full bone hierarchy (pelvis, spine, chest, neck, head, shoulder/elbow/wrist, hip/knee/ankle) and walk, run, crouch, crawl, two-handed aim, fire recoil, reload, flinch and death animation. Enemy AI states: patrol, alert, engage, flank, with line-of-sight, burst fire, strafing and obstacle avoidance. Houses gain framed windows, porches and furniture; warehouses gain loading docks and container yards; watchtowers, a helipad, tents, a fuel depot, street lamps, wrecked cars and layered forests dress the map. Vehicles are detailed models with spinning wheels and slope-following chassis. Match HUD: minimap, zone timer, kill feed, weapon name, hit marker, and positional gunfire audio."
+    "ar": "v69 — إصلاح الشاشة البيضاء: يُجبر التطبيق على OpenGLES3 بدل Vulkan (سبب اختفاء المجسمات ثلاثية الأبعاد مع بقاء الواجهة والصوت)، مع حارس إطار ذاتي يفحص صورة الكاميرا فعلياً ويصلح السماء/الكاميرا/المواد تلقائياً ثم يعرض تقريراً على الشاشة. + لوبي احترافي جديد بشاشة DEPLOY وثلاث بطاقات وضع، وأشرطة صحة/درع ظاهرة، وعصا تحكم مرئية.",
+    "en": "v69 - blank-screen fix: the Android build now forces OpenGLES3 instead of Vulkan (the cause of a drawn HUD over an empty 3D frame), plus a self-healing render guard that samples the real camera frame, repairs sky/camera/materials and reports on screen. New professional DEPLOY lobby, visible health/armor bars and a visible joystick."
   }
 }

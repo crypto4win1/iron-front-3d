@@ -28,6 +28,9 @@ namespace IronFront
             // Rendering proof: pipeline/renderer state, camera state and a real pixel
             // read-back of one camera frame, all tagged [IRON FRONT][GFX] in logcat.
             root.AddComponent<RenderDiag>();
+            // Self-healing frame guard: proves the camera drew pixels and repairs the
+            // sky, the camera placement or the materials when a device renders blank.
+            root.AddComponent<RenderGuard>();
 
             ApplyAtmosphere();
         }

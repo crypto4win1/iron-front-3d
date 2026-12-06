@@ -145,9 +145,9 @@ namespace IronFront
 
             // Joystick (bottom-left)
             var joyRt = Rt(_controls.transform, "Joystick", Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(240f, 240f), new Vector2(250f, 250f));
-            Img(joyRt, new Color(1f, 1f, 1f, 0.12f));
+            Img(joyRt, new Color(0.04f, 0.07f, 0.11f, 0.42f));
             var knobRt = Rt(joyRt, "Knob", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(110f, 110f));
-            Img(knobRt, new Color(1f, 1f, 1f, 0.32f));
+            Img(knobRt, new Color(0.90f, 0.94f, 1f, 0.62f));
             _joy = joyRt.gameObject.AddComponent<VirtualJoystick>();
             _joy.knob = knobRt;
             _joy.radius = 95f;
