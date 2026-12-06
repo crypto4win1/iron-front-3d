@@ -35,6 +35,8 @@ namespace IronFront
         int _variant;
         bool _dead;
         CapsuleCollider _col;
+        Renderer[] _renderers;
+        float _lodT;
 
         public void Configure(int variant)
         {
@@ -56,6 +58,7 @@ namespace IronFront
             Rig = HumanoidRig.Create(transform, RigLook.Enemy(_variant), "Characters/Soldier_Enemy");
             Anim = HumanoidAnimator.Attach(Rig);
             if (Anim != null) Anim.GroundY = transform.position.y;
+            _renderers = Rig != null ? Rig.GetComponentsInChildren<Renderer>() : null;
             _perceptionT = Random.Range(0f, 0.3f);
             Debug.Log("[IRON FRONT][AI] " + Callsign + " online at " + transform.position.ToString("F0"));
         }
@@ -86,6 +89,22 @@ namespace IronFront
                 if (Anim != null) Anim.GroundY = transform.position.y;
                 if (_deadT > 7f) Destroy(gameObject);
                 return;
+            }
+
+            // Distance culling: a soldier beyond 190 m is not drawn at all. The CPU rig
+            // update is already throttled, this removes his ~50 renderers from the frame.
+            _lodT -= dt;
+            if (_lodT <= 0f)
+            {
+                _lodT = 0.45f;
+                var cam = Camera.main;
+                if (cam != null && _renderers != null && _renderers.Length > 0)
+                {
+                    float d = Vector3.Distance(cam.transform.position, transform.position);
+                    bool show = d < 190f;
+                    for (int i = 0; i < _renderers.Length; i++)
+                        if (_renderers[i] != null && _renderers[i].enabled != show) _renderers[i].enabled = show;
+                }
             }
 
             if (_playerScript == null && GameManager.I != null) _playerScript = GameManager.I.Player;
