@@ -334,6 +334,19 @@ def cmd_log(args):
 
     for suffix in LOG_SUFFIXES:
         path = target_path(org, project, target, suffix % number)
+        # The log endpoint answers with a redirect to a signed URL; ask for the
+        # signed link without following it, then download without our credentials.
+        try:
+            link = download_link(token, path)
+            if link and link.startswith("http"):
+                print("\n== %s (signed link) ==" % path)
+                req = urllib.request.Request(link)
+                with urllib.request.urlopen(req, timeout=180) as resp:
+                    text = resp.read().decode("utf-8", "replace")
+                print(text[-400000:])
+                return 0
+        except Exception as exc:  # noqa: BLE001
+            print("-- signed fetch %s failed: %s" % (path, exc))
         try:
             status, body = api("GET", path, token)
             text = body if isinstance(body, str) else json.dumps(body, indent=2)
