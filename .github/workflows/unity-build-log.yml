@@ -1,0 +1,37 @@
+name: Unity Cloud Build Log
+
+# Fetches the log of one Unity Build Automation build through the V2 API.
+# Used to read compile errors without opening the Unity Cloud dashboard.
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: "رقم البناء في Unity Cloud (مثال: 13)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Print build JSON and log
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+          UBA_KEY_ID: ${{ secrets.UBA_KEY_ID }}
+          UBA_SECRET: ${{ secrets.UBA_SECRET }}
+          UBA_ORG_ID: ${{ secrets.UBA_ORG_ID }}
+          UBA_PROJECT_ID: ${{ secrets.UBA_PROJECT_ID }}
+          UBA_TARGET_ID: ${{ secrets.UBA_TARGET_ID }}
+        run: |
+          set -uo pipefail
+          python3 tools/unity/uba.py show --build "$BUILD_NUMBER" || true
+          echo "================ BUILD LOG ================"
+          python3 tools/unity/uba.py log --build "$BUILD_NUMBER" || true

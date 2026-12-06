@@ -301,6 +301,52 @@ def download(args, token, org, project, target, number, build_data):
     return out
 
 
+def cmd_show(args):
+    token, org, project = load_config()
+    target = resolve_target(args, token)
+    number = str(args.build)
+    _, data = api("GET", target_path(org, project, target, "/builds/%s" % number), token)
+    print(json.dumps(data, indent=2)[:30000])
+    return 0
+
+
+LOG_SUFFIXES = [
+    "/builds/%s/log",
+    "/builds/%s/logs",
+    "/builds/%s/log/download",
+    "/builds/%s/steps",
+    "/builds/%s/output",
+]
+
+
+def cmd_log(args):
+    """Prints the Unity Cloud build log (compile errors live there)."""
+    token, org, project = load_config()
+    target = resolve_target(args, token)
+    number = str(args.build)
+    try:
+        _, data = api("GET", target_path(org, project, target, "/builds/%s" % number), token)
+        if isinstance(data, dict):
+            print("== build summary ==")
+            print(json.dumps(data, indent=2)[:8000])
+    except UbaError as exc:
+        print("-- build summary failed: %s" % exc)
+
+    for suffix in LOG_SUFFIXES:
+        path = target_path(org, project, target, suffix % number)
+        try:
+            status, body = api("GET", path, token)
+            text = body if isinstance(body, str) else json.dumps(body, indent=2)
+            if text and len(text.strip()) > 40:
+                print("\n== %s (HTTP %s, %d chars) ==" % (path, status, len(text)))
+                print(text[:400000])
+                return 0
+            print("-- %s returned empty" % path)
+        except UbaError as exc:
+            print("-- %s" % exc)
+    return 1
+
+
 def cmd_build(args):
     token, org, project = load_config()
     target = resolve_target(args, token)
@@ -355,7 +401,14 @@ def main(argv=None):
     parser.add_argument("--interval", type=int, default=20, help="polling interval in seconds")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
+
     subparsers.add_parser("targets", help="list build targets")
+
+    show = subparsers.add_parser("show", help="print one build's JSON")
+    show.add_argument("--build", required=True)
+
+    log = subparsers.add_parser("log", help="print one build's log (compile errors)")
+    log.add_argument("--build", required=True)
 
     build = subparsers.add_parser("build", help="start a build")
     build.add_argument("--branch", default="", help="branch to build (default: the target's branch)")
@@ -383,6 +436,8 @@ def main(argv=None):
         "wait": cmd_wait,
         "artifacts": cmd_artifacts,
         "download": cmd_download,
+        "show": cmd_show,
+        "log": cmd_log,
     }
     try:
         return handlers[args.command](args)
