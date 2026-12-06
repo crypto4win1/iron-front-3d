@@ -79,5 +79,23 @@ The following are not yet implemented or only partially implemented.
   route is unavailable. Verification for v69 is: Unity Cloud Build #17 succeeded, the APK contains the new lobby
   and guard strings, and the release download link resolves to the new build.
 
+## v70: URP removed from the render path (device-proven)
+- The v69 build shipped a GRAPHICS REPORT panel; the player's screenshot from a Mali-G76 MC4 /
+  OpenGLES3 device read: `frame colours=1 avg=RGBA(0,0,0)` with `renderers=10758`, the camera lifted to
+  (0,42.5,-26), `pipeline=UniversalRenderPipelineAsset`. A single black colour means URP never even
+  cleared the target - the camera pass delivered no frame at all, which is why the UI and audio worked
+  over a blank surface.
+- v70 therefore unlinks the URP asset in `GraphicsSettings.asset` (`m_CustomRenderPipeline: {fileID: 0}`)
+  and runs the game on Unity's Built-in pipeline, which has no intermediate-texture blit or MSAA resolve
+  to lose. The Standard shader is pinned into Always Included Shaders and was confirmed inside the built
+  APK (`Resources/unity_builtin_extra`); `Prim` never loads the URP-only `IF_Lit` material outside URP,
+  and camera MSAA/HDR are off.
+- The graphics report now also prints the active lit shader, so a future blank frame is unambiguous.
+- The URP package and its assets stay in the project (the URP scene data is inert without the pipeline),
+  so switching back is a one-line GraphicsSettings change if a future Unity/URP version fixes the device path.
+- Build #18 succeeded; the APK grew to 29.8 MB because the Standard shader variants are now compiled in.
+  Device verification of the frame itself is still pending - this environment has no Android device,
+  no adb and no `/dev/kvm`.
+
 ## Unchanged
 The original web project and its APK pipeline on `main` are untouched by this branch.

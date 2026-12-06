@@ -1,3 +1,22 @@
+> ### ✅ Unity Build #18 (v70) — إزالة URP من مسار الرسم
+>
+> | البند | القيمة |
+> |---|---|
+> | Target / Build | `android-apk` / **#18** (commit `1777a32`) |
+> | الناتج | `IronFront3D.apk` — 29,754,892 بايت |
+> | SHA256 | `29122e087a7415dc0220845cc7ea317cf1736cc6dc28de382b00ea94d70a3b02` |
+> | رابط دائم | https://github.com/crypto4win1/iron-front-3d/releases/latest/download/IronFront3D.apk |
+> | تشغيل الـworkflow | https://github.com/crypto4win1/iron-front-3d/actions/runs/47598470622 |
+>
+> **دليل الجهاز (v69):** `frame colours=1 avg=RGBA(0,0,0)` + `renderers=10758` + `pipeline=UniversalRenderPipelineAsset`
+> + `api=OpenGLES3 gpu=Mali-G76 MC4` ⇒ URP لا يُصيّر إطاراً إطلاقاً (ولا حتى لون التفريغ).
+>
+> **الإصلاح (v70):** `m_CustomRenderPipeline: {fileID: 0}` (Built-in)، شيدر Standard في Always Included
+> (مؤكد داخل APK في `Resources/unity_builtin_extra`)، تجاهل `IF_Lit` خارج URP، وإطفاء MSAA/HDR.
+> تقرير الرسومات يعرض الآن اسم شيدر الإضاءة.
+>
+> **ملاحظة:** حجم الـAPK زاد إلى 29.8MB لأن متغييرات شيدر Standard تُبنى الآن داخله.
+>
 > ### ✅ Unity Build #17 (v69) — إصلاح الشاشة البيضاء + لوبي DEPLOY
 >
 > | البند | القيمة |
