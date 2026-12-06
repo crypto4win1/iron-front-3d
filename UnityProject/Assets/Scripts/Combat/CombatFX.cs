@@ -12,7 +12,7 @@ namespace IronFront
     {
         static CombatFX _i;
 
-        class Tracer
+        class TracerLine
         {
             public LineRenderer Line;
             public float Life;
@@ -34,7 +34,7 @@ namespace IronFront
             public float Life;
         }
 
-        readonly List<Tracer> _tracers = new List<Tracer>();
+        readonly List<TracerLine> _tracers = new List<TracerLine>();
         readonly List<Puff> _puffs = new List<Puff>();
         readonly List<Flash> _flashes = new List<Flash>();
         Transform _root;
@@ -63,7 +63,7 @@ namespace IronFront
         public static void Tracer(Vector3 a, Vector3 b, Color color, float width = 0.045f)
         {
             var fx = I;
-            Tracer t = null;
+            TracerLine t = null;
             for (int i = 0; i < fx._tracers.Count; i++)
                 if (fx._tracers[i].Life <= 0f) { t = fx._tracers[i]; break; }
 
@@ -79,7 +79,7 @@ namespace IronFront
                 lr.material = Prim.Mat(color, 0.9f, 0f, null, 1f);
                 lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 lr.receiveShadows = false;
-                t = new Tracer { Line = lr };
+                t = new TracerLine { Line = lr };
                 fx._tracers.Add(t);
             }
 
