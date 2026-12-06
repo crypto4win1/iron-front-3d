@@ -129,6 +129,36 @@ def api(method, path, token, body=None, timeout=90):
         return status, raw.decode("utf-8", "replace")
 
 
+
+class _RedirectCaught(Exception):
+    def __init__(self, url):
+        super().__init__(url)
+        self.url = url
+
+
+class _CaptureRedirect(urllib.request.HTTPRedirectHandler):
+    """Raises with the redirect target instead of following it (the signed log
+    URL rejects the service-account Authorization header)."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise _RedirectCaught(newurl)
+
+
+def fetch_log(token, path):
+    """Returns one build's log text, following the signed redirect without auth."""
+    request = urllib.request.Request(API_BASE + path)
+    request.add_header("Authorization", "Basic " + token)
+    request.add_header("Accept", "text/plain, */*")
+    opener = urllib.request.build_opener(_CaptureRedirect)
+    try:
+        with opener.open(request, timeout=120) as response:
+            return response.read().decode("utf-8", "replace")
+    except _RedirectCaught as exc:
+        plain = urllib.request.Request(exc.url)
+        with urllib.request.urlopen(plain, timeout=240) as response:
+            return response.read().decode("utf-8", "replace")
+
+
 def target_path(org, project, target, suffix=""):
     return "/orgs/%s/projects/%s/buildtargets/%s%s" % (org, project, target, suffix)
 
@@ -337,16 +367,13 @@ def cmd_log(args):
         # The log endpoint answers with a redirect to a signed URL; ask for the
         # signed link without following it, then download without our credentials.
         try:
-            link = download_link(token, path)
-            if link and link.startswith("http"):
-                print("\n== %s (signed link) ==" % path)
-                req = urllib.request.Request(link)
-                with urllib.request.urlopen(req, timeout=180) as resp:
-                    text = resp.read().decode("utf-8", "replace")
+            text = fetch_log(token, path)
+            if text and len(text.strip()) > 40:
+                print("\n== %s ==" % path)
                 print(text[-400000:])
                 return 0
         except Exception as exc:  # noqa: BLE001
-            print("-- signed fetch %s failed: %s" % (path, exc))
+            print("-- log fetch %s failed: %s" % (path, exc))
         try:
             status, body = api("GET", path, token)
             text = body if isinstance(body, str) else json.dumps(body, indent=2)
