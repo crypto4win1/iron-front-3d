@@ -188,6 +188,9 @@ namespace IronFront
             _hud = Stretch(_canvas.transform, "Hud");
 
             _aliveText = Txt(_hud, "ALIVE: 50", 34, Color.white, new Vector2(-800f, 470f), new Vector2(400f, 50f), TextAnchor.MiddleLeft);
+            _aliveText.rectTransform.anchorMin = _aliveText.rectTransform.anchorMax = new Vector2(0f, 1f);
+            _aliveText.rectTransform.pivot = new Vector2(0f, 1f);
+            _aliveText.rectTransform.anchoredPosition = new Vector2(40f, -24f);
 
             // Health bar
             var hb = Panel(_hud, "HealthBg", new Color(0f, 0f, 0f, 0.45f));
@@ -215,6 +218,9 @@ namespace IronFront
             _armorFill = af;
 
             _ammoText = Txt(_hud, "30 / 30", 40, GameConfig.Gold, new Vector2(800f, -470f), new Vector2(300f, 60f), TextAnchor.MiddleRight);
+            _ammoText.rectTransform.anchorMin = _ammoText.rectTransform.anchorMax = new Vector2(1f, 0f);
+            _ammoText.rectTransform.pivot = new Vector2(1f, 0f);
+            _ammoText.rectTransform.anchoredPosition = new Vector2(-40f, 28f);
 
             // Crosshair
             var ch = Panel(_hud, "Crosshair", new Color(1f, 1f, 1f, 0.85f));
@@ -226,7 +232,10 @@ namespace IronFront
 
             // Weapon name above the ammo counter.
             _weaponText = Txt(_hud, "", 26, new Color(0.86f, 0.91f, 0.96f),
-                new Vector2(800f, -516f), new Vector2(420f, 40f), TextAnchor.MiddleRight);
+                new Vector2(800f, -516f), new Vector2(360f, 40f), TextAnchor.MiddleRight);
+            _weaponText.rectTransform.anchorMin = _weaponText.rectTransform.anchorMax = new Vector2(1f, 0f);
+            _weaponText.rectTransform.pivot = new Vector2(1f, 0f);
+            _weaponText.rectTransform.anchoredPosition = new Vector2(-40f, 92f);
 
             // Play-zone phase and countdown, top centre.
             _zoneText = Txt(_hud, "ZONE 1", 28, new Color(0.62f, 0.88f, 1f),
@@ -234,8 +243,13 @@ namespace IronFront
 
             // Kill feed: newest line first, under the alive counter.
             for (int i = 0; i < _feed.Length; i++)
+            {
                 _feed[i] = Txt(_hud, "", 24, new Color(1f, 0.86f, 0.55f),
                     new Vector2(-790f, 412f - i * 34f), new Vector2(720f, 30f), TextAnchor.MiddleLeft);
+                _feed[i].rectTransform.anchorMin = _feed[i].rectTransform.anchorMax = new Vector2(0f, 1f);
+                _feed[i].rectTransform.pivot = new Vector2(0f, 1f);
+                _feed[i].rectTransform.anchoredPosition = new Vector2(40f, -74f - i * 34f);
+            }
 
             // Tactical minimap, top-right.
             _map = Minimap.Create(_hud, new Vector2(-205f, -195f), 300f);
