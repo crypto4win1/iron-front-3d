@@ -130,12 +130,15 @@ jobs:
 
       # Keep one permanent, version-independent download URL working for every release:
       # https://github.com/<owner>/<repo>/releases/latest/download/IronFront3D.apk
-      - name: Publish the stable APK filename
+      # The stable name IronFront3D.apk belongs to the Unity build (Unity Cloud Build,
+      # workflow unity-cloud-build.yml). This legacy apkmod APK is attached under its
+      # own name only, so publishing a release can never replace the Unity game.
+      - name: Publish the legacy APK under its versioned name
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp "apkmod/${{ steps.v.outputs.file }}" apkmod/IronFront3D.apk
-          gh release upload "${{ steps.v.outputs.tag }}" apkmod/IronFront3D.apk --clobber
+          cp "apkmod/${{ steps.v.outputs.file }}" apkmod/IronFront3D-${{ steps.v.outputs.tag }}-legacy.apk
+          gh release upload "${{ steps.v.outputs.tag }}" "apkmod/IronFront3D-${{ steps.v.outputs.tag }}-legacy.apk" --clobber
 
       - uses: actions/upload-artifact@v4
         with:
