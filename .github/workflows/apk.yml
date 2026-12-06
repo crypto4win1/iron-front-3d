@@ -41,7 +41,7 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "code=$NUM" >> "$GITHUB_OUTPUT"
           echo "name=${NUM}.0" >> "$GITHUB_OUTPUT"
-          echo "file=IronFront3D-${TAG}.apk" >> "$GITHUB_OUTPUT"
+          echo "file=IronFront3D-${TAG}-legacy.apk" >> "$GITHUB_OUTPUT"
 
       # Guard: never ship (or build) a release whose tag does not carry the
       # source of that version - that is how main fell behind v54.
