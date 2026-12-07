@@ -86,10 +86,29 @@ Settings → Secrets and variables → **Actions** → New repository secret:
 | `UBA_SECRET` | المرحلة 4 |
 | `UBA_ORG_ID` | Administration → Organization settings |
 | `UBA_PROJECT_ID` | صفحة المشروع في Build Automation |
-| `UBA_TARGET_ID` | المرحلة 3 (`android-apk`) |
+| `UBA_TARGET_ID` | المرحلة 3 — **مشتق من اسم الـtarget** (مثلاً `android-apk`) |
 
 لا تُكتب هذه القيم في أي ملف داخل المستودع. الـworkflow يتحقق من وجودها أولاً ويطبع رسالة واضحة
 إن نقص أحدها بدل أن يفشل بغموض.
+
+#### `UBA_TARGET_ID` — كيف تعرفه بالضبط
+
+`UBA_TARGET_ID` **ليس معرّفاً عشوائياً ولا UUID**، بل يُشتق آلياً من اسم الـtarget وقت إنشائه
+(توثيق Unity: «the build target's ID, which the service derives from the target's name when it is
+created»): حروف صغيرة، والمسافات والرموز تتحول إلى شرطات. لذلك target اسمه `android-apk`
+يكون معرّفه `android-apk`، و`My Android Build` يصبح `my-android-build`.
+
+لوحة Unity Cloud لا تُظهر هذا الحقل دائماً كنص قابل للنسخ، لذا تحقّق منه عبر الـAPI بعد وضع
+الأسرار الأربعة الأولى:
+
+```bash
+curl -s -u "$UBA_KEY_ID:$UBA_SECRET" \
+  "https://build-automation.services.api.unity.com/v2/orgs/$UBA_ORG_ID/projects/$UBA_PROJECT_ID/buildtargets" \
+  | python3 -m json.tool | grep -E '"name"|"buildtargetid"|"guid"'
+```
+
+كل عنصر في الناتج يحمل `"name"` (الاسم المعروض) و`"buildtargetid"` (القيمة التي تُوضع في السر).
+البديل المحلي: `python3 tools/unity/uba.py targets` بعد تصدير نفس المتغيّرات.
 
 ### المرحلة 6 — شغّل البناء
 
