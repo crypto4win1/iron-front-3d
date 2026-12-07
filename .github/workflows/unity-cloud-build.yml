@@ -71,6 +71,8 @@ jobs:
           UBA_TARGET_ID: ${{ secrets.UBA_TARGET_ID }}
         run: |
           set -euo pipefail
+          # Keep the shell alive long enough to report WHY Unity Cloud failed.
+          set +e
           if [ -n "${BUILD_NUMBER:-}" ]; then
             echo "Following the existing Unity Cloud build #$BUILD_NUMBER"
             python3 tools/unity/uba.py \
@@ -95,6 +97,7 @@ jobs:
             printf '### Unity Cloud build failed\n\n```\n%s\n```\n' "$msg" >> "$GITHUB_STEP_SUMMARY"
             exit "$status"
           fi
+          set -e
 
       - name: Verify the APK comes from Unity
         run: |
