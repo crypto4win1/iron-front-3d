@@ -45,18 +45,23 @@ namespace IronFront
         /// </summary>
         public static void ApplyAtmosphere()
         {
-            // Lighting: warm key light, cool sky/ground bounce, light aerial haze. The
-            // haze colour matches the sky horizon so distant geometry melts into it.
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.58f, 0.65f, 0.74f);
-            RenderSettings.ambientEquatorColor = new Color(0.42f, 0.45f, 0.48f);
-            RenderSettings.ambientGroundColor = new Color(0.22f, 0.23f, 0.21f);
-            RenderSettings.ambientIntensity = 1.05f;
+            // v72: a fixed, bounded light rig. The ambient is one flat colour, and the exact
+            // same colour is handed to IronFront/Surface as a global, so the world is lit by
+            // "sun + ambient" only. No skybox probe, no reflection and no exposure can raise
+            // it, which is what turned the whole frame (and the soldier) pale on the phone.
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.40f, 0.44f, 0.48f);
+            RenderSettings.ambientIntensity = 1f;
+            RenderSettings.reflectionIntensity = 0f;
+            Shader.SetGlobalColor("_IFAmbientColor", new Color(0.38f, 0.42f, 0.46f, 1f));
+
+            // Aerial haze: starts far enough that the player and the ground under their feet
+            // are never tinted by it, and its colour matches the sky horizon.
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogStartDistance = 220f;
-            RenderSettings.fogEndDistance = 1500f;
-            RenderSettings.fogColor = new Color(0.66f, 0.73f, 0.80f);
+            RenderSettings.fogStartDistance = 260f;
+            RenderSettings.fogEndDistance = 1400f;
+            RenderSettings.fogColor = new Color(0.62f, 0.72f, 0.82f);
             SetupSky();
 
             // A directional light is authored in every scene; only add one if a
@@ -72,7 +77,7 @@ namespace IronFront
                 Object.DontDestroyOnLoad(sunGo);
                 sun = sunGo.AddComponent<Light>();
                 sun.type = LightType.Directional;
-                sun.intensity = 1.15f;
+                sun.intensity = 1.05f;
                 sun.shadows = LightShadows.Soft;
                 sun.color = new Color(1f, 0.96f, 0.85f);
                 sunGo.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
@@ -87,10 +92,14 @@ namespace IronFront
         static Material _sky;
 
         /// <summary>
-        /// Real sky instead of a flat clear colour. The procedural skybox shader ships
-        /// with Unity; if a build ever strips it we keep the plain horizon colour, so
-        /// this can never leave a broken screen. The material is created once and reused,
-        /// because this runs on every scene load.
+        /// The game's own gradient sky (Resources/Shaders/IFSky).
+        ///
+        /// v72: Skybox/Procedural applies exposure and atmospheric scattering. On the phone
+        /// it rendered as a near-white dome, and because the camera also sampled it for
+        /// ambient and reflections it washed the whole frame out. IronFront/Sky is three
+        /// authored colours and no exposure, so the sky is always a blue gradient and can
+        /// never flood the frame with white. The material is created once and reused, because
+        /// this runs on every scene load.
         /// </summary>
         static void SetupSky()
         {
@@ -100,26 +109,24 @@ namespace IronFront
                 return;
             }
 
-            var shader = Shader.Find("Skybox/Procedural");
-            if (shader == null)
+            var shader = Resources.Load<Shader>("Shaders/IFSky");
+            if (shader == null || !shader.isSupported) shader = Shader.Find("IronFront/Sky");
+            if (shader != null && shader.isSupported)
             {
-                Debug.LogWarning("[IRON FRONT][GFX] Skybox/Procedural missing; using a flat horizon colour.");
-                RenderSettings.skybox = null;
+                var sky = new Material(shader);
+                sky.name = "RuntimeSky";
+                sky.SetColor("_Zenith", new Color(0.15f, 0.34f, 0.64f));
+                sky.SetColor("_Horizon", new Color(0.70f, 0.79f, 0.88f));
+                sky.SetColor("_Ground", new Color(0.30f, 0.30f, 0.28f));
+                _sky = sky;
+                RenderSettings.skybox = sky;
+                Debug.Log("[IRON FRONT][GFX] IronFront/Sky gradient skybox assigned.");
                 return;
             }
 
-            var sky = new Material(shader);
-            sky.name = "RuntimeSky";
-            sky.SetFloat("_SunSize", 0.035f);
-            sky.SetFloat("_SunSizeConvergence", 4f);
-            sky.SetFloat("_AtmosphereThickness", 0.75f);
-            sky.SetColor("_SkyTint", new Color(0.48f, 0.58f, 0.72f));
-            sky.SetColor("_GroundColor", new Color(0.35f, 0.34f, 0.30f));
-            sky.SetFloat("_Exposure", 1.15f);
-            _sky = sky;
-            RenderSettings.skybox = sky;
-            DynamicGI.UpdateEnvironment();
-            Debug.Log("[IRON FRONT][GFX] procedural skybox assigned.");
+            // A flat horizon colour is the fallback: the camera never renders an empty sky.
+            Debug.LogWarning("[IRON FRONT][GFX] IronFront/Sky unavailable; using a flat horizon colour.");
+            RenderSettings.skybox = null;
         }
     }
 }

@@ -1,11 +1,11 @@
 {
-  "build": "v71",
-  "code": 71,
-  "date": "2026-12-06",
+  "build": "v72",
+  "code": 72,
+  "date": "2026-12-07",
   "page": "https://iron-front-3d-enhanced-mobile-xr7ugm.freebuff.site",
   "apk": "https://github.com/crypto4win1/iron-front-3d/releases/latest/download/IronFront3D.apk",
   "notes": {
-    "ar": "v71 — السبب الحقيقي للشاشة البيضاء: في v70 أُزيل URP من GraphicsSettings فقط، لكن كل مستوى جودة في QualitySettings كان لا يزال يفرض أصل URP، وتجاوز الجودة يتقدّم على الافتراضي. تقرير الجهاز أثبت ذلك (pipeline=UniversalRenderPipelineAsset). الآن كل المستويات على Built-in + إجبار وقت التشغيل (BuiltInPipeline) لا يمكن تجاوزه، وتقرير الرسومات يعرض pipelines=/screen=.",
-    "en": "v71 - the real cause of the blank frame: v70 only unlinked URP from GraphicsSettings, but every quality level in QualitySettings still forced the URP asset, and the quality override beats the default - exactly what the device report showed (pipeline=UniversalRenderPipelineAsset). All levels are now built-in plus a runtime hard lock (BuiltInPipeline) that no serialized override can beat, and the report adds pipelines=/screen= lines."
+    "ar": "v72 — إصلاح الصورة الباهتة واللاعب الشفاف: كانت كل الأسطح تُرسم بشيدر Standard (PBR) الذي يضيف انعكاس السماء وتعرّضاً للإضاءة فيبيضّ العالم والجندي على Mali. الآن اللعبة ترسم بشيدرها الخاص IronFront/Surface (ألوان = نسيج × (شمس + إضاءة محيطة) بحد أقصى 1) وسماء متدرجة ثابتة IronFront/Sky بلا تعريض، مع ضباب يبدأ من 260م. وأُضيف لوبي معركة احترافي: بعد SOLO/DUO/SQUAD تظهر شاشة BATTLE LOBBY بعدّاد 6 ثوانٍ وزر DEPLOY NOW قبل نزول الجزيرة.",
+    "en": "v72 - fixes the pale frame and the ghostly soldier: every surface was drawn with the PBR Standard shader, which adds the skybox reflection probe and exposure, so the world and the soldier washed out on Mali. The game now draws with its own IronFront/Surface shader (albedo x (sun + fixed ambient), clamped to 1) under a fixed gradient sky (IronFront/Sky, no exposure), with fog starting at 260 m. A real battle lobby was added: after SOLO/DUO/SQUAD a BATTLE LOBBY screen counts down 6 seconds with DEPLOY NOW before the drop."
   }
 }

@@ -214,6 +214,56 @@ def check_urp():
             ok("QualitySettings.asset keeps all %d quality levels on the built-in pipeline" % len(overrides))
 
 
+def check_render_path():
+    """v72: the game must draw with its own bounded shaders, not PBR Standard.
+
+    On the Mali/GLES3 device Standard + the procedural skybox clipped every surface
+    (ground, houses and the player soldier) to near-white, so the device frame was a pale
+    ghost image. The world is now drawn by IronFront/Surface (albedo * (sun + ambient),
+    clamped) under IronFront/Sky (fixed gradient, no exposure), and a match always starts
+    from the battle lobby. These checks stop that from silently regressing.
+    """
+    shaders = {
+        "Assets/Resources/Shaders/IFSurface.shader": 'Shader "IronFront/Surface"',
+        "Assets/Resources/Shaders/IFSurfaceBlend.shader": 'Shader "IronFront/SurfaceBlend"',
+        "Assets/Resources/Shaders/IFSky.shader": 'Shader "IronFront/Sky"',
+    }
+    for rel, marker in shaders.items():
+        full = os.path.join(PROJ, rel)
+        if not os.path.isfile(full):
+            err("missing shader " + rel)
+            continue
+        body = read(full)
+        if marker not in body:
+            err(rel + " does not declare " + marker)
+        elif not os.path.isfile(full + ".meta"):
+            err(rel + " has no .meta")
+        else:
+            ok("ships its own shader " + marker)
+
+    prim = read(os.path.join(PROJ, "Assets/Scripts/Core/Prim.cs"))
+    if "Shaders/IFSurface" not in prim:
+        err("Prim.cs does not load the IronFront surface shader (the PBR wash-out would return)")
+    else:
+        ok("Prim.cs draws world surfaces with IronFront/Surface")
+
+    boot = read(os.path.join(PROJ, "Assets/Scripts/Core/Bootstrap.cs"))
+    if "_IFAmbientColor" not in boot:
+        err("Bootstrap.cs does not set the _IFAmbientColor global the surface shader reads")
+    else:
+        ok("Bootstrap.cs feeds the shader a fixed ambient colour")
+    if "Shaders/IFSky" not in boot:
+        err("Bootstrap.cs does not use the IronFront/Sky gradient sky")
+    else:
+        ok("Bootstrap.cs assigns the fixed gradient sky")
+
+    ui = read(os.path.join(PROJ, "Assets/Scripts/UI/UIManager.cs"))
+    if "BATTLE LOBBY" not in ui:
+        err("UIManager.cs has no battle lobby (a match must not start without one)")
+    else:
+        ok("UIManager.cs opens the battle lobby before a match")
+
+
 def all_metas():
     table = {}
     for dirpath, _dirs, files in os.walk(PROJ):
@@ -461,6 +511,7 @@ def main():
     check_manifest()
     check_version()
     check_urp()
+    check_render_path()
     check_scripts()
     check_scenes()
     check_yaml()

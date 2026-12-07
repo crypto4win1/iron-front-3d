@@ -40,6 +40,13 @@ namespace IronFront
         void Update()
         {
             if (GameManager.I == null || GameManager.I.State != MatchState.Playing) return;
+
+            // v72: only judge the frame once the world actually exists. The world build takes
+            // several frames, and an early sample sees nothing but sky - the guard used to
+            // "repair" a healthy frame mid-build (unlit materials, lifted camera), which is
+            // its own way of wrecking a good scene.
+            if (GameManager.I.WorldRoot == null || GameManager.I.Player == null) return;
+
             _t += Time.unscaledDeltaTime;
             if (_t < _nextCheck) return;
             _t = 0f;
@@ -158,21 +165,29 @@ namespace IronFront
         /// <summary>Step 2: a third-person camera can end up inside a wall; look at the world from above instead.</summary>
         void RepairCameraPlacement(Camera cam)
         {
+            var player = GameManager.I != null ? GameManager.I.Player : null;
+            if (player == null)
+            {
+                Log("repair 2: no player transform to frame");
+                return;
+            }
+
+            // The rig is doing its job when the camera sits behind the player; only take it
+            // over when the camera really is somewhere else (inside geometry, at the origin).
+            Vector3 p = player.transform.position;
+            if (Vector3.Distance(cam.transform.position, p) < 30f)
+            {
+                Log("repair 2 skipped: camera is " + Vector3.Distance(cam.transform.position, p).ToString("F1") +
+                    " m from the player, placement is fine");
+                return;
+            }
+
             var rig = cam.GetComponent<PlayerCamera>();
             if (rig != null) rig.enabled = false;
 
-            var player = GameManager.I != null ? GameManager.I.Player : null;
-            if (player != null)
-            {
-                Vector3 p = player.transform.position;
-                cam.transform.position = p + new Vector3(0f, 42f, -26f);
-                cam.transform.rotation = Quaternion.LookRotation((p + Vector3.up * 2f) - cam.transform.position);
-                Log("repair 2: camera lifted above the player | player=" + p.ToString("F1"));
-            }
-            else
-            {
-                Log("repair 2: no player transform to frame");
-            }
+            cam.transform.position = p + new Vector3(0f, 42f, -26f);
+            cam.transform.rotation = Quaternion.LookRotation((p + Vector3.up * 2f) - cam.transform.position);
+            Log("repair 2: camera lifted above the player | player=" + p.ToString("F1"));
         }
 
         /// <summary>Step 3: rebuild every visible material with the unlit shader, which cannot be affected by lights, probes or the pipeline.</summary>

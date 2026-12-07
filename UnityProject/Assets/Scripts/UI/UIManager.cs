@@ -13,9 +13,15 @@ namespace IronFront
 
         Canvas _canvas;
         Font _font;
-        RectTransform _menu, _hud, _results;
+        RectTransform _menu, _hud, _results, _lobby;
         Image _healthFill, _armorFill;
         Text _ammoText, _aliveText, _toast, _resultTitle, _resultBody, _status, _profile;
+        // Pre-match lobby: what the player sees after choosing SOLO/DUO/SQUAD and before
+        // the island loads.
+        Text _lobbyModeText, _lobbyFightersText, _lobbyMapText, _lobbyCountdown;
+        MatchMode _lobbyMode;
+        float _lobbyCountdownValue;
+        bool _lobbyOpen;
         Text _weaponText, _zoneText;
         readonly Text[] _feed = new Text[4];
         readonly List<string> _feedQueue = new List<string>();
@@ -145,6 +151,7 @@ namespace IronFront
             EnsureEventSystem(transform);
 
             BuildMenu();
+            BuildLobby();
             BuildHud();
             BuildResults();
             ShowMenu();
@@ -329,21 +336,120 @@ namespace IronFront
             Btn(_results, "RETURN TO MENU", new Vector2(0f, -220f), new Vector2(640f, 110f), GameConfig.Gold, BackToLobby, GameConfig.Navy);
         }
 
+        /// <summary>
+        /// SOLO/DUO/SQUAD no longer drop the player straight onto the island: they open the
+        /// battle lobby, which names the mode, the squad, the map and the drop, and counts
+        /// down 6 seconds (or DEPLOY NOW). Only the lobby can request the match.
+        /// </summary>
         void StartMode(MatchMode mode)
         {
-            Debug.Log("[IRON FRONT][UI] StartMode(" + mode + ") requested.");
-            if (_status != null) _status.text = "STARTING " + mode.ToString().ToUpperInvariant() + " MATCH...";
+            Debug.Log("[IRON FRONT][UI] StartMode(" + mode + ") -> battle lobby.");
+            OpenLobby(mode);
+        }
+
+        void BuildLobby()
+        {
+            var p = Panel(_canvas.transform, "Lobby", new Color(0.035f, 0.055f, 0.090f, 1f));
+            _lobby = p.rectTransform;
+
+            var gold = GameConfig.Gold;
+            var muted = new Color(0.62f, 0.70f, 0.80f);
+
+            // Warm glow behind the header, the same identity as the main menu.
+            var glow = Panel(_lobby, "Glow", new Color(0.94f, 0.66f, 0.20f, 0.07f));
+            glow.rectTransform.anchorMin = new Vector2(-0.1f, 0.60f);
+            glow.rectTransform.anchorMax = new Vector2(1.1f, 1.15f);
+            glow.rectTransform.offsetMin = Vector2.zero;
+            glow.rectTransform.offsetMax = Vector2.zero;
+
+            var title = Txt(_lobby, "BATTLE LOBBY", 76, gold, new Vector2(0f, 386f), new Vector2(1500f, 100f));
+            title.fontStyle = FontStyle.Bold;
+            Txt(_lobby, "MATCHMAKING COMPLETE  ·  50 FIGHTERS READY  ·  1 SURVIVOR", 28, muted,
+                new Vector2(0f, 322f), new Vector2(1500f, 40f));
+
+            var card = Panel(_lobby, "Card", new Color(0.058f, 0.090f, 0.145f, 1f));
+            card.rectTransform.anchorMin = card.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            card.rectTransform.sizeDelta = new Vector2(1000f, 340f);
+            card.rectTransform.anchoredPosition = new Vector2(0f, 40f);
+
+            var seam = Panel(card.rectTransform, "Seam", new Color(0.85f, 0.62f, 0.18f, 0.55f));
+            seam.rectTransform.anchorMin = seam.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            seam.rectTransform.sizeDelta = new Vector2(860f, 3f);
+            seam.rectTransform.anchoredPosition = new Vector2(0f, 60f);
+
+            _lobbyModeText = Txt(card.rectTransform, "", 52, gold, new Vector2(0f, 110f), new Vector2(900f, 64f));
+            _lobbyModeText.fontStyle = FontStyle.Bold;
+
+            _lobbyFightersText = Txt(card.rectTransform, "", 30, Color.white, new Vector2(0f, 24f), new Vector2(900f, 40f));
+            _lobbyMapText = Txt(card.rectTransform, "", 26, muted, new Vector2(0f, -28f), new Vector2(900f, 36f));
+            Txt(card.rectTransform, "LOADOUT  RIFLE + PISTOL   ·   DROP  PLAYER'S CHOICE   ·   OFFLINE",
+                24, new Color(0.62f, 0.88f, 1f), new Vector2(0f, -90f), new Vector2(900f, 34f));
+
+            _lobbyCountdown = Txt(_lobby, "", 40, GameConfig.LightGold,
+                new Vector2(0f, -176f), new Vector2(900f, 56f));
+
+            Btn(_lobby, "DEPLOY NOW", new Vector2(0f, -282f), new Vector2(620f, 112f), gold, LaunchLobbyMatch, GameConfig.Navy);
+            Btn(_lobby, "BACK", new Vector2(0f, -392f), new Vector2(320f, 74f), GameConfig.Blue, CloseLobby, Color.white);
+
+            Txt(_lobby, "v" + GameConfig.VersionCode + "  ·  " + GraphicsLine(), 20, muted,
+                new Vector2(0f, -474f), new Vector2(900f, 30f));
+
+            _lobby.gameObject.SetActive(false);
+        }
+
+        void OpenLobby(MatchMode mode)
+        {
+            if (_lobby == null) { if (GameManager.I != null) GameManager.I.RequestMatch(mode); return; }
+
+            _lobbyMode = mode;
+            _lobbyOpen = true;
+            _lobbyCountdownValue = 6f;
+
+            string modeName = mode == MatchMode.Solo ? "SOLO" : mode == MatchMode.Duo ? "DUO" : "SQUAD";
+            string squad = mode == MatchMode.Solo ? "1 IN YOUR TEAM" : mode == MatchMode.Duo ? "2 IN YOUR TEAM" : "4 IN YOUR TEAM";
+            if (_lobbyModeText != null) _lobbyModeText.text = modeName + "  ·  BATTLE ROYALE";
+            if (_lobbyFightersText != null)
+                _lobbyFightersText.text = "50 / 50 FIGHTERS  ·  " + squad + "  ·  " + GameConfig.BotCount + " BOTS";
+            if (_lobbyMapText != null)
+                _lobbyMapText.text = "MAP  IRON FRONT ISLAND  ·  SEED " +
+                    (GameManager.I != null ? GameManager.I.WorldSeed : 1337) + "  ·  3.8 KM²  ·  7 ZONE PHASES";
+            if (_lobbyCountdown != null) _lobbyCountdown.text = "DEPLOYING IN 6…";
+
+            _lobby.gameObject.SetActive(true);
+            if (_menu != null) _menu.gameObject.SetActive(false);
+            if (_hud != null) _hud.gameObject.SetActive(false);
+            if (_results != null) _results.gameObject.SetActive(false);
+            if (MobileInput.I != null) MobileInput.I.Enable(false);
+            Debug.Log("[IRON FRONT][UI] battle lobby opened | mode=" + mode);
+        }
+
+        void LaunchLobbyMatch()
+        {
+            if (!_lobbyOpen) return;
+            _lobbyOpen = false;
+
+            if (_lobbyCountdown != null) _lobbyCountdown.text = "DEPLOYING…";
 
             if (GameManager.I == null)
             {
-                Debug.LogError("[IRON FRONT][UI] StartMode aborted: GameManager.I is null.");
-                if (_status != null) _status.text = "START FAILED: the game root never booted";
+                Debug.LogError("[IRON FRONT][UI] deploy aborted: GameManager.I is null.");
+                ShowMenu();
                 return;
             }
 
-            // The lobby is the only place a match can be requested; GameManager refuses
-            // to start one that was not asked for here.
-            GameManager.I.RequestMatch(mode);
+            Debug.Log("[IRON FRONT][UI] battle lobby deploy confirmed | mode=" + _lobbyMode);
+            if (_lobby != null) _lobby.gameObject.SetActive(false);
+            if (_menu != null) _menu.gameObject.SetActive(true);
+            if (_status != null) _status.text = "DEPLOYING TO THE ISLAND…";
+
+            GameManager.I.RequestMatch(_lobbyMode);
+        }
+
+        void CloseLobby()
+        {
+            if (_lobbyCountdown != null) _lobbyCountdown.text = "";
+            _lobbyOpen = false;
+            ShowMenu();
         }
 
         void BackToLobby()
@@ -355,6 +461,8 @@ namespace IronFront
         public void ShowMenu()
         {
             _preparing = false;
+            _lobbyOpen = false;
+            if (_lobby != null) _lobby.gameObject.SetActive(false);
             if (_status != null) _status.text = "";
             if (_menu != null) _menu.gameObject.SetActive(true);
             if (_hud != null) _hud.gameObject.SetActive(false);
@@ -371,6 +479,8 @@ namespace IronFront
         public void ShowPreparing(string message)
         {
             _preparing = true;
+            _lobbyOpen = false;
+            if (_lobby != null) _lobby.gameObject.SetActive(false);
             if (_menu != null) _menu.gameObject.SetActive(true);
             if (_hud != null) _hud.gameObject.SetActive(false);
             if (_results != null) _results.gameObject.SetActive(false);
@@ -398,6 +508,8 @@ namespace IronFront
         public void ShowHud()
         {
             _preparing = false;
+            _lobbyOpen = false;
+            if (_lobby != null) _lobby.gameObject.SetActive(false);
             if (_menu != null) _menu.gameObject.SetActive(false);
             if (_hud != null) _hud.gameObject.SetActive(true);
             if (_results != null) _results.gameObject.SetActive(false);
@@ -467,6 +579,17 @@ namespace IronFront
 
         void Update()
         {
+            // The battle lobby counts down with unscaled time, so a pause or a slow frame
+            // can never hold the player on it.
+            if (_lobbyOpen)
+            {
+                _lobbyCountdownValue -= Time.unscaledDeltaTime;
+                int seconds = Mathf.Max(0, Mathf.CeilToInt(_lobbyCountdownValue));
+                if (_lobbyCountdown != null)
+                    _lobbyCountdown.text = seconds > 0 ? "DEPLOYING IN " + seconds + "…" : "DEPLOYING NOW";
+                if (_lobbyCountdownValue <= 0f) LaunchLobbyMatch();
+            }
+
             // Self-heal: the canvas can only answer a tap while an EventSystem exists.
             _esCheck += Time.unscaledDeltaTime;
             if (_esCheck >= 2f)

@@ -18,7 +18,19 @@ namespace IronFront
     public static class Prim
     {
         static Shader _lit;
+        static Shader _blend;
 
+        /// <summary>
+        /// The shader every world surface is drawn with.
+        ///
+        /// v72: the game ships its own lit shader (Resources/Shaders/IFSurface). Unity's
+        /// Standard shader is PBR - it adds the skybox reflection probe, a specular term and
+        /// an exposure term - and on the Mali/GLES3 device that clipped the whole world
+        /// (ground, houses and the player soldier) to a pale near-white. IronFront/Surface is
+        /// bounded: albedo * (sun * wrap(N.L) + ambient), clamped to 1, so it produces the
+        /// same, readable colours on every device. Standard stays as the fallback in case the
+        /// shader asset is ever missing from a build.
+        /// </summary>
         public static Shader Lit
         {
             get
@@ -26,21 +38,49 @@ namespace IronFront
                 if (_lit != null) return _lit;
 
                 bool urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline != null;
-                // v70 runs on the built-in pipeline on purpose: URP produced no frame at all on
-                // Mali/GLES3 (the blit never reached the backbuffer). Built-in has no resolve
-                // step, so Standard is the first choice there and URP/Lit stays for URP scenes.
-                if (urp) _lit = Shader.Find("Universal Render Pipeline/Lit");
-                if (_lit == null) _lit = Shader.Find("Standard");
-                if (_lit == null) _lit = Shader.Find("Universal Render Pipeline/Lit");
-                if (_lit == null) _lit = Shader.Find("Universal Render Pipeline/Unlit");
-                if (_lit == null) _lit = Shader.Find("Legacy Shaders/Diffuse");
-                if (_lit == null) _lit = Shader.Find("Unlit/Texture");
-                if (_lit == null) _lit = Shader.Find("Sprites/Default");
+
+                // The custom shader feeds on built-in lighting (ForwardBase, _LightColor0).
+                if (!urp) _lit = Load("Shaders/IFSurface", "IronFront/Surface");
+                if (_lit == null && urp) _lit = Find("Universal Render Pipeline/Lit");
+                if (_lit == null) _lit = Find("Standard");
+                if (_lit == null) _lit = Find("Universal Render Pipeline/Lit");
+                if (_lit == null) _lit = Find("Universal Render Pipeline/Unlit");
+                if (_lit == null) _lit = Find("Legacy Shaders/Diffuse");
+                if (_lit == null) _lit = Find("Unlit/Texture");
+                if (_lit == null) _lit = Find("Sprites/Default");
 
                 Debug.Log("[IRON FRONT][GFX] lit shader = " + (_lit != null ? _lit.name : "NONE") +
                           " | urp=" + urp + " | device=" + SystemInfo.graphicsDeviceName);
                 return _lit;
             }
+        }
+
+        /// <summary>Alpha-blended variant used by glass and water.</summary>
+        public static Shader Blend
+        {
+            get
+            {
+                if (_blend != null) return _blend;
+                _blend = Load("Shaders/IFSurfaceBlend", "IronFront/SurfaceBlend");
+                if (_blend == null) _blend = Lit;
+                return _blend;
+            }
+        }
+
+        /// <summary>Loads a shader from Resources, accepting it only when the device supports it.</summary>
+        static Shader Load(string resource, string name)
+        {
+            var s = Resources.Load<Shader>(resource);
+            if (s == null || !s.isSupported) s = Shader.Find(name);
+            if (s != null && s.isSupported) return s;
+            Debug.LogWarning("[IRON FRONT][GFX] shader '" + name + "' is missing or unsupported; using a fallback.");
+            return null;
+        }
+
+        static Shader Find(string name)
+        {
+            var s = Shader.Find(name);
+            return (s != null && s.isSupported) ? s : null;
         }
 
         static Material _base;
@@ -90,7 +130,8 @@ namespace IronFront
                 m = new Material(Lit);
             }
             if (m == null || m.shader == null) return null;
-            m.color = c;
+            // Guarded setters: a shader without _Color must not log an error every material.
+            if (m.HasProperty("_Color")) m.SetColor("_Color", c);
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
             return m;
         }
@@ -142,15 +183,16 @@ namespace IronFront
             Material cached;
             if (_matCache.TryGetValue(key, out cached) && cached != null) return cached;
 
-            Material m = New(c);
-            if (m == null) return null;
+            Material m = new Material(Blend);
+            if (m == null || m.shader == null) return null;
+            if (m.HasProperty("_Color")) m.SetColor("_Color", c);
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
 
+            // IronFront/SurfaceBlend brings its own blend state; these keywords keep the
+            // URP/Standard fallback correct.
             m.SetOverrideTag("RenderType", "Transparent");
             if (m.HasProperty("_Surface")) m.SetFloat("_Surface", 1f);
             if (m.HasProperty("_Blend")) m.SetFloat("_Blend", 0f);
-            if (m.HasProperty("_SrcBlend")) m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            if (m.HasProperty("_DstBlend")) m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            if (m.HasProperty("_ZWrite")) m.SetFloat("_ZWrite", 0f);
             if (m.HasProperty("_Mode")) m.SetFloat("_Mode", 3f); // Standard: Transparent
             m.DisableKeyword("_ALPHATEST_ON");
             m.EnableKeyword("_ALPHABLEND_ON");
@@ -162,6 +204,7 @@ namespace IronFront
             if (tex != null)
             {
                 if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", tex);
+                if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", tex);
                 m.mainTexture = tex;
                 m.mainTextureScale = new Vector2(tiling, tiling);
             }
