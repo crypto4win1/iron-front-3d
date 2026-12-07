@@ -1,3 +1,27 @@
+> ### ⛔ v72 — الكود جاهز على `main`، والبناء متوقف بحجب الفواتير في Unity Cloud
+>
+> | البند | القيمة |
+> |---|---|
+> | الالتزام | `50da8df` (الكود) + `526848f` (تشخيص الـworkflow) |
+> | تشغيل الـworkflow | 47723748962 (فشل) |
+> | رسالة Unity Cloud | `POST …/builds → HTTP 500: {"detail":"Billing denied request. errorCannotStartBuild for orgForeignKey"}` |
+>
+> **الإصلاح المصدری (v72):** كل سطح كان يُرسم بشيدر `Standard` (PBR) الذي يضيف انعكاس السماء
+> والتعرّض على الشمس 1.15، فصار العالم والجندي أبيض باهت على Mali. الآن اللعبة ترسم بشيدراتها
+> الخاصة: `IronFront/Surface` (نسيج × لون × (شمس + إضاءة محيطة) بحد أقصى 1)،
+> `IronFront/SurfaceBlend` للزجاج والماء، و`IronFront/Sky` سماء متدرجة بلا تعرّض. الضباب يبدأ من
+> 260م حتى لا يُغسل اللاعب. وأُضيف **BATTLE LOBBY** (الوضع/السكواد/الخريطة/50 مقاتل/عدّاد 6 ثوانٍ/
+> `DEPLOY NOW`/`BACK`) قبل نزول الجزيرة، ولا تبدأ المباراة إلا منه. `RenderGuard` لا يفحص الإطار
+> إلا بعد بناء العالم ولا يعطّل كاميرا اللاعب إن كانت في مكانها.
+>
+> **لماذا لا يوجد APK جديد:** Unity Build Automation يرفض بدء أي بناء:
+> `Billing denied request. errorCannotStartBuild`. هذا قرار فواتير/اشتراك على منظمة Unity Cloud،
+> وليس خطأ في المشروع. وبيئة العمل هنا بلا Unity Editor وبلا رخصة لـGameCI.
+>
+> **المطلوب لاستئناف البناء:** تفعيل خطة Unity Cloud Build/Build Automation للمنظمة (أو تجديد
+> الدفع)، ثم تشغيل `Unity Cloud Build (Build Automation)` من صفحة Actions. البديل: إضافة
+> `UNITY_LICENSE` (أو `UNITY_EMAIL` + `UNITY_PASSWORD`) كـSecret ليعمل `Unity Android Build` (GameCI).
+>
 > ### ✅ Unity Build #18 (v70) — إزالة URP من مسار الرسم
 >
 > | البند | القيمة |

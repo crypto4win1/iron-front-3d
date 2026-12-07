@@ -22,6 +22,28 @@ The following are not yet implemented or only partially implemented.
 - Save: schema covers the original `D` fields; only coins/kills/headshots persist through play.
 - Performance: adaptive quality + frame cap; no dynamic resolution.
 
+## v72 rendering + lobby
+- The pale frame / ghostly soldier came from drawing every surface with Unity's PBR `Standard`
+  shader: it adds the skybox reflection probe, a specular term and an exposure term, and with the
+  1.15 sun the whole world (ground, houses, the player soldier) clipped to near-white on Mali/GLES3.
+  The game now ships its own shaders under `Assets/Resources/Shaders`: `IronFront/Surface`
+  (`albedo = texture * tint`, `lit = albedo * (sun * wrap(N.L) + fixed ambient)`, clamped to 1),
+  `IronFront/SurfaceBlend` for glass/water, and `IronFront/Sky` (three authored colours, no
+  exposure). `Bootstrap` sets a flat ambient colour, feeds it to the shader as `_IFAmbientColor`,
+  and starts aerial haze at 260 m so the ground under the player is never tinted.
+- `RenderGuard` now only judges the frame once the world exists, and it no longer disables the
+  third-person camera when that camera is already behind the player - an early sample used to
+  "repair" a healthy frame mid-build (unlit materials, camera lifted 42 m).
+- SOLO/DUO/SQUAD open a **BATTLE LOBBY** (mode, squad, map/seed, 50 fighters, 6 s countdown,
+  `DEPLOY NOW`, `BACK`) before the island loads. A match can only be requested from it.
+- `tools/unity/validate_project.py` now fails if the three shaders, the `_IFAmbientColor` global,
+  the gradient sky or the battle lobby disappear from the source.
+- **Not yet built into an APK:** Unity Build Automation answers every build request with
+  `Billing denied request. errorCannotStartBuild` (the Unity Cloud plan/quota for the organization
+  is not active), and this environment has no Unity Editor and no licence for GameCI. The source
+  is on `main`; the APK needs either the Unity Cloud plan restored or `UNITY_LICENSE`
+  (or `UNITY_EMAIL` + `UNITY_PASSWORD`) added for the GameCI workflow.
+
 ## v68 rendering caveat
 - The blank-world bug (UI drawn over a white screen) was traced to `Assets/Settings/URP-Renderer.asset`
   having no `shaders` / `postProcessData`: URP rendered into an intermediate texture and the final blit had
