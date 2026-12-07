@@ -77,14 +77,23 @@ jobs:
               --timeout 2700 \
               wait \
               --build "$BUILD_NUMBER" \
-              --out Builds/IronFront3D.apk
+              --out Builds/IronFront3D.apk 2>&1 | tee /tmp/uba.log
           else
             python3 tools/unity/uba.py \
               --timeout 2700 \
               build \
               --branch "${{ inputs.branch }}" \
               --wait \
-              --out Builds/IronFront3D.apk
+              --out Builds/IronFront3D.apk 2>&1 | tee /tmp/uba.log
+          fi
+          # uba.py exits 2 on a Unity Cloud API error; surface that message as an
+          # annotation so the failure is readable from the run page and the API.
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            msg=$(tail -c 1400 /tmp/uba.log | tr '\n' ' ')
+            echo "::error title=Unity Cloud build failed::$msg"
+            printf '### Unity Cloud build failed\n\n```\n%s\n```\n' "$msg" >> "$GITHUB_STEP_SUMMARY"
+            exit "$status"
           fi
 
       - name: Verify the APK comes from Unity
