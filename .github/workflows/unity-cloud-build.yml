@@ -12,16 +12,16 @@ name: Unity Cloud Build (Build Automation)
 #   UBA_TARGET_ID   build target id of the Android target (e.g. android-apk)
 #
 # The target itself is configured once in the Unity Cloud dashboard (Android,
-# branch unity-urp-migration, project subfolder UnityProject, Unity 2022.3.20f1,
+# branch main, project subfolder UnityProject, Unity 2022.3.20f1,
 # Windows 11 24H2 builder, APK, debug keystore). See UNITY_BUILD_AUTOMATION.md.
 
 on:
   workflow_dispatch:
     inputs:
       branch:
-        description: "الفرع الذي سيُبنى داخل Unity Cloud (افتراضي: unity-urp-migration)"
+        description: "الفرع الذي سيُبنى داخل Unity Cloud (افتراضي: main)"
         required: false
-        default: "unity-urp-migration"
+        default: "main"
       build_number:
         description: "رقم بناء موجود مسبقاً في Unity Cloud لمتابعته وتنزيل APK (اتركه فارغاً لبدء بناء جديد)"
         required: false
