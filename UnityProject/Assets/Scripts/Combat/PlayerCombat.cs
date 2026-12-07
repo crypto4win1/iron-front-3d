@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace IronFront
 {
@@ -58,7 +59,16 @@ namespace IronFront
             }
 
             _cd -= Time.deltaTime;
-            bool fire = (mi != null && mi.FireHeld) || Input.GetMouseButton(0);
+            // Only the explicit FIRE hold button fires on a touch device. Input.GetMouseButton(0)
+            // is true for the whole duration of ANY touch on mobile, so using it here made the
+            // soldier shoot automatically whenever the player tapped any UI button.
+            bool fire = mi != null && mi.FireHeld;
+            if (!Application.isMobilePlatform && Input.GetMouseButton(0))
+            {
+                // Desktop convenience: a left click fires, but never while the cursor is over UI.
+                var es = EventSystem.current;
+                if (es == null || !es.IsPointerOverGameObject()) fire = true;
+            }
             if (fire && !_reloading) TryFire();
         }
 

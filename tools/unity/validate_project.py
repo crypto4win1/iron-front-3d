@@ -247,6 +247,19 @@ def check_urp():
             err("GraphicsSettings.asset does not reference the URP asset (unlinked pipeline)")
         else:
             ok("GraphicsSettings.asset links the URP asset")
+
+        # v72: the runtime-created world shaders must also be pinned, otherwise Unity
+        # strips them and the world renders as the default white material.
+        for guid, name in (
+            ("a1b2c3d4e5f60718293a4b5c6d7e8f90", "IronFront/Surface"),
+            ("b1c2d3e4f5061728394a5b6c7d8e9f01", "IronFront/SurfaceBlend"),
+            ("c1d2e3f405162738495a6b7c8d9e0f12", "IronFront/Sky"),
+        ):
+            if ("guid: " + guid) in gbody:
+                ok("custom shader " + name + " pinned into Always Included Shaders")
+            else:
+                err("custom shader " + name + " is not in Always Included Shaders (would be stripped)")
+
         if "933532a4fcc9baf4fa0491de14d08ed7" in gbody:
             warn("URP Lit shader is in Always Included Shaders (causes 2M+ shader variants at build)")
         else:

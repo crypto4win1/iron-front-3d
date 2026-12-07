@@ -32,6 +32,11 @@ namespace IronFront
             // sky, the camera placement or the materials when a device renders blank.
             root.AddComponent<RenderGuard>();
 
+            // Force the built-in pipeline before anything reads it (atmosphere, shaders,
+            // camera). RuntimeInitializeOnLoadMethod order is not guaranteed, so doing it
+            // here makes the order explicit and keeps the URP asset from leaking in.
+            BuiltInPipeline.Force();
+
             ApplyAtmosphere();
         }
 

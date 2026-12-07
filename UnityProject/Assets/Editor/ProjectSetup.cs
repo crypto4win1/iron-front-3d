@@ -45,6 +45,7 @@ namespace IronFront.EditorTools
                 ConfigureQuality(urp);
                 EnsureScenes();
                 RepairMaterials();
+                EnsureShadersIncluded();
                 AssetDatabase.SaveAssets();
                 Debug.Log("[IRON FRONT] Project configured. URP = " +
                           (urp != null ? urp.name : "MISSING") +
@@ -238,6 +239,53 @@ namespace IronFront.EditorTools
                     Debug.Log("[IRON FRONT] Repaired URP Lit shader on " + path);
                 }
             }
+        }
+
+        /// <summary>
+        /// Keeps the game's own shaders in the build even though no material asset references
+        /// them at edit time (they are created at runtime by Prim/Bootstrap). Without this,
+        /// Unity strips IronFront/Surface and the world renders with the default white material.
+        /// </summary>
+        static void EnsureShadersIncluded()
+        {
+            string[] shaderGuids =
+            {
+                "a1b2c3d4e5f60718293a4b5c6d7e8f90", // IronFront/Surface
+                "b1c2d3e4f5061728394a5b6c7d8e9f01", // IronFront/SurfaceBlend
+                "c1d2e3f405162738495a6b7c8d9e0f12", // IronFront/Sky
+            };
+
+            var gs = AssetDatabase.LoadAssetAtPath<GraphicsSettings>("ProjectSettings/GraphicsSettings.asset");
+            if (gs == null) return;
+
+            var so = new SerializedObject(gs);
+            var arr = so.FindProperty("m_AlwaysIncludedShaders");
+            if (arr == null || !arr.isArray) return;
+
+            var existing = new HashSet<string>();
+            for (int i = 0; i < arr.arraySize; i++)
+            {
+                var elem = arr.GetArrayElementAtIndex(i);
+                var guidProp = elem.FindPropertyRelative("guid");
+                if (guidProp != null) existing.Add(guidProp.stringValue);
+            }
+
+            foreach (var g in shaderGuids)
+            {
+                if (existing.Contains(g)) continue;
+                int idx = arr.arraySize;
+                arr.InsertArrayElementAtIndex(idx);
+                var elem = arr.GetArrayElementAtIndex(idx);
+                var guidProp = elem.FindPropertyRelative("guid");
+                if (guidProp != null) guidProp.stringValue = g;
+                var fileIDProp = elem.FindPropertyRelative("fileID");
+                if (fileIDProp != null) fileIDProp.intValue = 4800000;
+                var typeProp = elem.FindPropertyRelative("type");
+                if (typeProp != null) typeProp.intValue = 3;
+                existing.Add(g);
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(gs);
         }
 
         /// <summary>GameCI buildMethod entry point.</summary>

@@ -45,7 +45,11 @@ namespace IronFront
                 if (_lit == null) _lit = Find("Standard");
                 if (_lit == null) _lit = Find("Universal Render Pipeline/Lit");
                 if (_lit == null) _lit = Find("Universal Render Pipeline/Unlit");
+                // Built-in, always-shipped lit fallbacks so the world can never end up
+                // material-less (which renders as a flat white default material).
+                if (_lit == null) _lit = Find("Mobile/Diffuse");
                 if (_lit == null) _lit = Find("Legacy Shaders/Diffuse");
+                if (_lit == null) _lit = Find("Diffuse");
                 if (_lit == null) _lit = Find("Unlit/Texture");
                 if (_lit == null) _lit = Find("Sprites/Default");
 
