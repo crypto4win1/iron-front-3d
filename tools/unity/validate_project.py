@@ -131,6 +131,60 @@ def check_version():
             warn("workflow pins 2022.3.20f1 but ProjectVersion is " + m.group(1))
 
 
+def check_bundle_version():
+    """The Android version the APK carries must match project/version.json.
+
+    A build whose version code is lower than the installed APK cannot be installed
+    over it, and a build whose version name disagrees with the site/version.json
+    makes the released file ambiguous.
+    """
+    vjson = os.path.join(ROOT, "project", "version.json")
+    settings = os.path.join(PROJ, "ProjectSettings", "ProjectSettings.asset")
+    if not os.path.isfile(vjson):
+        err("missing project/version.json")
+        return
+    if not os.path.isfile(settings):
+        err("missing ProjectSettings/ProjectSettings.asset")
+        return
+    try:
+        meta = json.loads(read(vjson))
+    except ValueError as exc:
+        err("project/version.json is not valid JSON: %s" % exc)
+        return
+
+    code = meta.get("code")
+    build = str(meta.get("build", "")).strip()
+    name = build[1:] if build[:1] in ("v", "V") else build
+    if not isinstance(code, int) or not name:
+        err("project/version.json needs a string 'build' and an integer 'code'")
+        return
+    expected_name = name if "." in name else name + ".0"
+
+    text = read(settings)
+    m_name = re.search(r"^\s*bundleVersion:\s*(\S+)\s*$", text, re.M)
+    m_code = re.search(r"^\s*AndroidBundleVersionCode:\s*(\d+)\s*$", text, re.M)
+
+    if not m_name:
+        err("ProjectSettings.asset has no bundleVersion")
+    elif m_name.group(1) != expected_name:
+        err(
+            "ProjectSettings.asset bundleVersion is %s but project/version.json %s expects %s"
+            % (m_name.group(1), build, expected_name)
+        )
+    else:
+        ok("bundleVersion %s matches project/version.json %s" % (expected_name, build))
+
+    if not m_code:
+        err("ProjectSettings.asset has no AndroidBundleVersionCode")
+    elif int(m_code.group(1)) != code:
+        err(
+            "ProjectSettings.asset AndroidBundleVersionCode is %s but project/version.json code is %d"
+            % (m_code.group(1), code)
+        )
+    else:
+        ok("AndroidBundleVersionCode %d matches project/version.json code %d" % (code, code))
+
+
 def guid_of(rel_asset_path):
     meta = os.path.join(PROJ, rel_asset_path + ".meta")
     if not os.path.isfile(meta):
@@ -510,6 +564,7 @@ def main():
     check_dirs()
     check_manifest()
     check_version()
+    check_bundle_version()
     check_urp()
     check_render_path()
     check_scripts()
