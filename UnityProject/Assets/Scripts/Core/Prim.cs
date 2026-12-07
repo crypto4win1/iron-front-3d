@@ -39,17 +39,19 @@ namespace IronFront
 
                 bool urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline != null;
 
-                // The custom shader feeds on built-in lighting (ForwardBase, _LightColor0).
+                // Prefer Unlit/Texture first: it is always compiled for the target platform,
+                // always supported, and renders the assigned texture as-is (no lighting,
+                // no ambient, no exposure) - so the world can never be washed white by a
+                // lighting path that fails on a device. IronFront/Surface stays as the
+                // preferred look when it loads, but Unlit is the safety net that guarantees
+                // a visible, textured world.
                 if (!urp) _lit = Load("Shaders/IFSurface", "IronFront/Surface");
-                if (_lit == null && urp) _lit = Find("Universal Render Pipeline/Lit");
+                if (_lit == null) _lit = Find("Unlit/Texture");
+                if (_lit == null && urp) _lit = Find("Universal Render Pipeline/Unlit");
+                if (_lit == null) _lit = Find("Unlit/Color");
                 if (_lit == null) _lit = Find("Standard");
-                if (_lit == null) _lit = Find("Universal Render Pipeline/Lit");
-                if (_lit == null) _lit = Find("Universal Render Pipeline/Unlit");
-                // Built-in, always-shipped lit fallbacks so the world can never end up
-                // material-less (which renders as a flat white default material).
                 if (_lit == null) _lit = Find("Mobile/Diffuse");
                 if (_lit == null) _lit = Find("Legacy Shaders/Diffuse");
-                if (_lit == null) _lit = Find("Diffuse");
                 if (_lit == null) _lit = Find("Sprites/Default");
                 if (_lit == null) _lit = Find("UI/Default");
 
