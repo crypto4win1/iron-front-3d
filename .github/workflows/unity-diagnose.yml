@@ -1,0 +1,30 @@
+name: Unity Cloud Diagnose (temporary)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    name: Query Unity Cloud build targets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check ids + query targets
+        env:
+          UBA_KEY_ID: ${{ secrets.UBA_KEY_ID }}
+          UBA_SECRET: ${{ secrets.UBA_SECRET }}
+          UBA_ORG_ID: ${{ secrets.UBA_ORG_ID }}
+          UBA_PROJECT_ID: ${{ secrets.UBA_PROJECT_ID }}
+          UBA_TARGET_ID: ${{ secrets.UBA_TARGET_ID }}
+        run: |
+          set -euo pipefail
+          echo "ORG_ID matches known project: $([ "$UBA_ORG_ID" = "11270744752452" ] && echo YES || echo NO)"
+          echo "PROJECT_ID matches known project: $([ "$UBA_PROJECT_ID" = "1daa3e59-d145-4bc5-ad8f-835c6deaf771" ] && echo YES || echo NO)"
+          echo "TARGET_ID: $UBA_TARGET_ID"
+          python3 tools/unity/uba.py targets || true
