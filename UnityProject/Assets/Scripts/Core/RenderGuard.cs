@@ -60,7 +60,12 @@ namespace IronFront
             string line = "colours=" + colours + " avg=" + avg.ToString("F2") + " stage=" + _stage;
             Log(line);
 
-            if (colours > BlankColours)
+            // A frame that is "too white" is just as broken as a blank one: white
+            // primitives on a blue sky still produce many distinct colours, so the old
+            // colours-only test falsely declared "3D OK". Treat a bright average as a
+            // broken frame so the repair chain (and the on-screen report) runs.
+            bool tooBright = (avg.r + avg.g + avg.b) > 2.1f;
+            if (colours > BlankColours && !tooBright)
             {
                 if (!_reportedOk)
                 {

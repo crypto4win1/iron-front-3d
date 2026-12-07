@@ -50,8 +50,18 @@ namespace IronFront
                 if (_lit == null) _lit = Find("Mobile/Diffuse");
                 if (_lit == null) _lit = Find("Legacy Shaders/Diffuse");
                 if (_lit == null) _lit = Find("Diffuse");
-                if (_lit == null) _lit = Find("Unlit/Texture");
                 if (_lit == null) _lit = Find("Sprites/Default");
+                if (_lit == null) _lit = Find("UI/Default");
+
+                // Never leave the world material-less: a null shader leaves Unity's default
+                // white material on every primitive, which is the "white screen" the user
+                // keeps reporting. Sprites/Default is always shipped (the UI uses it), so
+                // this can never be null in a real build.
+                if (_lit == null)
+                {
+                    Debug.LogError("[IRON FRONT][GFX] NO lit shader available at all - using Sprites/Default hard fallback");
+                    _lit = Shader.Find("Sprites/Default");
+                }
 
                 Debug.Log("[IRON FRONT][GFX] lit shader = " + (_lit != null ? _lit.name : "NONE") +
                           " | urp=" + urp + " | device=" + SystemInfo.graphicsDeviceName);
@@ -115,8 +125,21 @@ namespace IronFront
             Texture2D t;
             if (_texCache.TryGetValue(name, out t)) return t;
             t = Resources.Load<Texture2D>("Textures/" + name);
+            if (t == null)
+            {
+                // Never hand back a null texture: a null main texture renders as the
+                // default white texture, which is the "white screen" we are fixing.
+                // Build a tiny grey texture so the surface reads as a placeholder
+                // instead of pure white, and log so the device log names the miss.
+                Debug.LogWarning("[IRON FRONT][GFX] texture not found: " + name + " - using grey fallback");
+                t = new Texture2D(4, 4, TextureFormat.RGB24, false);
+                var px = new Color[16];
+                for (int i = 0; i < px.Length; i++) px[i] = new Color(0.55f, 0.55f, 0.55f, 1f);
+                t.SetPixels(px);
+                t.Apply(false);
+                t.name = name + "_fallback";
+            }
             _texCache[name] = t;
-            if (t == null) Debug.LogWarning("[IRON FRONT][GFX] texture not found: " + name);
             return t;
         }
 
@@ -133,7 +156,15 @@ namespace IronFront
             {
                 m = new Material(Lit);
             }
-            if (m == null || m.shader == null) return null;
+            // Never hand back null: a null material leaves Unity's default white
+            // material on the primitive (the "white screen").
+            if (m == null || m.shader == null)
+            {
+                var fallbackShader = Shader.Find("Sprites/Default");
+                if (fallbackShader == null) fallbackShader = Shader.Find("UI/Default");
+                if (fallbackShader != null) m = new Material(fallbackShader);
+            }
+            if (m == null) return null;
             // Guarded setters: a shader without _Color must not log an error every material.
             if (m.HasProperty("_Color")) m.SetColor("_Color", c);
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
