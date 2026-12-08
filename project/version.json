@@ -1,11 +1,11 @@
 {
-  "build": "v75",
-  "code": 75,
+  "build": "v76",
+  "code": 76,
   "date": "2026-12-07",
   "page": "https://iron-front-3d-enhanced-mobile-xr7ugm.freebuff.site",
   "apk": "https://github.com/crypto4win1/iron-front-3d/releases/latest/download/IronFront3D.apk",
   "notes": {
-    "ar": "v74 — إصلاح الشاشة البيضاء: كانت كل الأسطح تُرسم بمواد افتراضية بيضاء لأن النسيج (Resources.Load) كان يُعاد null على الجهاز (الشيدرات المثبتة في Always Included Shaders)، والآن Tex() يُنشئ نسيجاً رمادياً بديلاً، و Prim.Lit يضمن عدم null (Sprites/Default)، و RenderGuard يكتشف الإطار الأبيض (متوسط سطوع > 0.7) ويُشغّل إصلاح المواد. v73 — إصلاح الصورة الباهتة واللاعب الشفاف: ... إصلاح الصورة الباهتة واللاعب الشفاف: كانت كل الأسطح تُرسم بشيدر Standard (PBR) الذي يضيف انعكاس السماء وتعرّضاً للإضاءة فيبيضّ العالم والجندي على Mali. الآن اللعبة ترسم بشيدرها الخاص IronFront/Surface (ألوان = نسيج × (شمس + إضاءة محيطة) بحد أقصى 1) وسماء متدرجة ثابتة IronFront/Sky بلا تعريض، مع ضباب يبدأ من 260م. وأُضيف لوبي معركة احترافي: بعد SOLO/DUO/SQUAD تظهر شاشة BATTLE LOBBY بعدّاد 6 ثوانٍ وزر DEPLOY NOW قبل نزول الجزيرة.",
-    "en": "v72 - fixes the pale frame and the ghostly soldier: every surface was drawn with the PBR Standard shader, which adds the skybox reflection probe and exposure, so the world and the soldier washed out on Mali. The game now draws with its own IronFront/Surface shader (albedo x (sun + fixed ambient), clamped to 1) under a fixed gradient sky (IronFront/Sky, no exposure), with fog starting at 260 m. A real battle lobby was added: after SOLO/DUO/SQUAD a BATTLE LOBBY screen counts down 6 seconds with DEPLOY NOW before the drop."
+    "ar": "v76 — إصلاح الشاشة البيضاء الحقيقي: بناء APK كان يخلو من جدول Resources (لا resources.assets)، فكان Resources.Load يُعيد null للنسيج على الجهاز وترسم كل الأسطح بنسيج Unity الأبيض الافتراضي. الآن تُولَّد نسائج الأسطح إجرائياً داخل الكود (Prim.Procedural) عند غيابها، فلن يكون السطح أبيض أبداً. الشيدرات (IronFront/Surface, Unlit/Texture, Standard) موجودة وقابلة للعثور، والكاميرا تُنظَّف بلون أزرق داكن.",
+    "en": "v76 - the real white-screen fix: the APK shipped without a Resources path table (no resources.assets), so Resources.Load returned null on device and every surface was drawn with Unity default white texture. Surface textures are now generated procedurally in code (Prim.Procedural) whenever the PNG is missing, so a surface can never be white again. The shaders (IronFront/Surface, Unlit/Texture, Standard) are present and findable, and the camera clears to a dark blue."
   }
 }

@@ -38,7 +38,7 @@ import urllib.request
 import zipfile
 
 API_BASE = os.environ.get("UBA_API_BASE", "https://build-automation.services.api.unity.com/v2")
-DEFAULT_TIMEOUT = 2700  # 45 min: an IL2CPP ARM64 Unity build can take a while
+DEFAULT_TIMEOUT = 5400  # 90 min: an IL2CPP ARM64 Unity build can take a while
 FINAL_STATES = {"success", "failure", "canceled", "cancelled", "failed"}
 
 

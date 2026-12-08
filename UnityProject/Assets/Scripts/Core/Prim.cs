@@ -120,7 +120,17 @@ namespace IronFront
         static readonly Dictionary<string, Material> _matCache = new Dictionary<string, Material>();
         static readonly Dictionary<string, Texture2D> _texCache = new Dictionary<string, Texture2D>();
 
-        /// <summary>Loads a texture from Assets/Resources/Textures (null safe).</summary>
+        /// <summary>
+        /// The surface texture for a name.
+        ///
+        /// Device builds kept rendering the whole world white even though the shaders
+        /// loaded: the APK ships without a Resources path table (no resources.assets and
+        /// no "Textures/..." entries), so Resources.Load returns null on the phone and
+        /// every material falls back to Unity's default white texture. This is the actual
+        /// white screen. The fix is to STOP depending on Resources for the world: the PNG
+        /// is still used when it loads, but otherwise the texture is generated here in
+        /// code, so a surface can never be white again.
+        /// </summary>
         public static Texture2D Tex(string name)
         {
             if (string.IsNullOrEmpty(name)) return null;
@@ -129,20 +139,117 @@ namespace IronFront
             t = Resources.Load<Texture2D>("Textures/" + name);
             if (t == null)
             {
-                // Never hand back a null texture: a null main texture renders as the
-                // default white texture, which is the "white screen" we are fixing.
-                // Build a tiny grey texture so the surface reads as a placeholder
-                // instead of pure white, and log so the device log names the miss.
-                Debug.LogWarning("[IRON FRONT][GFX] texture not found: " + name + " - using grey fallback");
-                t = new Texture2D(4, 4, TextureFormat.RGB24, false);
-                var px = new Color[16];
-                for (int i = 0; i < px.Length; i++) px[i] = new Color(0.55f, 0.55f, 0.55f, 1f);
-                t.SetPixels(px);
-                t.Apply(false);
-                t.name = name + "_fallback";
+                Debug.LogWarning("[IRON FRONT][GFX] texture '" + name + "' not in Resources - generating procedurally");
+                t = Procedural(name);
             }
             _texCache[name] = t;
             return t;
+        }
+
+        // ----------------------------------------------------------------
+        // Procedural surfaces: a seamless, coloured stand-in for each PNG in
+        // Assets/Resources/Textures. Generated once per surface and cached.
+        // ----------------------------------------------------------------
+
+        static float Hash(int x, int y, int seed)
+        {
+            unchecked
+            {
+                int h = x * 374761393 + y * 668265263 + seed * 1274126177;
+                h = (h ^ (h >> 13)) * 1274126177;
+                h ^= h >> 16;
+                return (h & 0x7fffffff) / (float)0x7fffffff;
+            }
+        }
+
+        /// <summary>Wrapping bilinear value noise so the generated tile has no seam.</summary>
+        static float NoiseWrap(float u, float v, int cells, int seed)
+        {
+            if (cells < 1) cells = 1;
+            float fx = u * cells, fy = v * cells;
+            int x0 = Mathf.FloorToInt(fx), y0 = Mathf.FloorToInt(fy);
+            float tx = fx - x0, ty = fy - y0;
+            tx = tx * tx * (3f - 2f * tx);
+            ty = ty * ty * (3f - 2f * ty);
+            int xa = ((x0 % cells) + cells) % cells;
+            int ya = ((y0 % cells) + cells) % cells;
+            int xb = (xa + 1) % cells;
+            int yb = (ya + 1) % cells;
+            float a = Hash(xa, ya, seed), b = Hash(xb, ya, seed);
+            float c = Hash(xa, yb, seed), d = Hash(xb, yb, seed);
+            return Mathf.Lerp(Mathf.Lerp(a, b, tx), Mathf.Lerp(c, d, tx), ty);
+        }
+
+        static float Fbm(float u, float v, int baseCells, int octaves, int seed)
+        {
+            float sum = 0f, amp = 1f, total = 0f;
+            int cells = baseCells;
+            for (int o = 0; o < octaves; o++)
+            {
+                sum += amp * NoiseWrap(u, v, Mathf.Max(2, cells), seed + o * 101);
+                total += amp;
+                amp *= 0.5f;
+                cells *= 2;
+                if (cells > 1024) break;
+            }
+            return sum / Mathf.Max(0.0001f, total);
+        }
+
+        static Texture2D Procedural(string name)
+        {
+            const int S = 128;
+            Color tint;
+            int cells = 7, octaves = 5, seed = 7;
+            float contrast = 0.72f, detail = 0.55f;
+
+            switch (name)
+            {
+                case "IF_Grass":    tint = new Color(0.30f, 0.41f, 0.18f); cells = 6;  octaves = 5; contrast = 0.74f; detail = 0.60f; seed = 11; break;
+                case "IF_Dirt":     tint = new Color(0.44f, 0.33f, 0.22f); cells = 8;  octaves = 5; contrast = 0.74f; seed = 21; break;
+                case "IF_Concrete": tint = new Color(0.60f, 0.59f, 0.55f); cells = 8;  octaves = 5; contrast = 0.84f; seed = 31; break;
+                case "IF_Plaster":  tint = new Color(0.78f, 0.74f, 0.65f); cells = 6;  octaves = 5; contrast = 0.88f; seed = 41; break;
+                case "IF_Roof":     tint = new Color(0.37f, 0.24f, 0.16f); cells = 16; octaves = 4; contrast = 0.80f; seed = 51; break;
+                case "IF_Wood":     tint = new Color(0.45f, 0.29f, 0.15f); cells = 4;  octaves = 4; contrast = 0.74f; seed = 61; break;
+                case "IF_Metal":    tint = new Color(0.47f, 0.50f, 0.52f); cells = 32; octaves = 2; contrast = 0.86f; seed = 71; break;
+                case "IF_Asphalt":  tint = new Color(0.18f, 0.19f, 0.20f); cells = 24; octaves = 3; contrast = 0.78f; seed = 81; break;
+                case "IF_Sand":     tint = new Color(0.82f, 0.71f, 0.50f); cells = 20; octaves = 4; contrast = 0.88f; seed = 91; break;
+                case "IF_Rock":     tint = new Color(0.52f, 0.51f, 0.47f); cells = 10; octaves = 5; contrast = 0.68f; seed = 101; break;
+                case "IF_Foliage":  tint = new Color(0.17f, 0.33f, 0.13f); cells = 14; octaves = 5; contrast = 0.66f; detail = 0.60f; seed = 111; break;
+                case "IF_Bark":     tint = new Color(0.31f, 0.22f, 0.13f); cells = 6;  octaves = 4; contrast = 0.70f; seed = 121; break;
+                default:            tint = new Color(0.70f, 0.70f, 0.70f); cells = 8; octaves = 4; contrast = 0.80f; break;
+            }
+
+            var tex = new Texture2D(S, S, TextureFormat.RGB24, true);
+            var px = new Color32[S * S];
+            for (int y = 0; y < S; y++)
+            {
+                float v = y / (float)S;
+                for (int x = 0; x < S; x++)
+                {
+                    float u = x / (float)S;
+                    float n = Fbm(u, v, cells, octaves, seed);
+                    float mul = contrast + (n - 0.5f) * detail * 2f + 0.10f;
+
+                    if (name == "IF_Metal") mul += 0.07f * Mathf.Sin(y * 1.9f);
+                    else if (name == "IF_Wood" || name == "IF_Bark") mul += 0.10f * Mathf.Sin(x * 0.55f + n * 6f);
+                    else if (name == "IF_Roof" && (y % 16) > 13) mul *= 0.72f;
+                    else if (name == "IF_Concrete" && ((x % 64 == 0) || (y % 64 == 0))) mul *= 0.86f;
+                    else if (name == "IF_Grass" && n < 0.34f) mul *= 1.18f;
+
+                    mul = Mathf.Clamp(mul, 0.14f, 1.30f);
+                    px[y * S + x] = new Color32(
+                        (byte)Mathf.Clamp(tint.r * mul * 255f, 0f, 255f),
+                        (byte)Mathf.Clamp(tint.g * mul * 255f, 0f, 255f),
+                        (byte)Mathf.Clamp(tint.b * mul * 255f, 0f, 255f),
+                        255);
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(true, false);
+            tex.wrapMode = TextureWrapMode.Repeat;
+            tex.filterMode = FilterMode.Bilinear;
+            tex.name = name + "_proc";
+            return tex;
         }
 
         static Material New(Color c)

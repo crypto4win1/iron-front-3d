@@ -76,13 +76,13 @@ jobs:
           if [ -n "${BUILD_NUMBER:-}" ]; then
             echo "Following the existing Unity Cloud build #$BUILD_NUMBER"
             python3 tools/unity/uba.py \
-              --timeout 2700 \
+              --timeout 5400 \
               wait \
               --build "$BUILD_NUMBER" \
               --out Builds/IronFront3D.apk 2>&1 | tee /tmp/uba.log
           else
             python3 tools/unity/uba.py \
-              --timeout 2700 \
+              --timeout 5400 \
               build \
               --branch "${{ inputs.branch }}" \
               --wait \
